@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+*.log
+*.zip
+*.glb
+*.blend*
+*.psd
+*.fbx
+.env
+.env.*
+node_modules/
+/art/
+/assets/
+/portfolio/
+/Sincross-*.html
+/src/*-data.js
