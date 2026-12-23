@@ -7,6 +7,10 @@
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
 
+<p align="center">
+  <img src="./logo.webp" width="140" alt="Sincross+">
+</p>
+
 ## Play
 
 Download the HTML build and open it in a desktop browser with WebGL 2. If you downloaded the repository, extract it first and open `docs/index.html`. The file includes all runtime assets. In GitHub's file viewer, use **Download raw file** to get the HTML.
