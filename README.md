@@ -2,7 +2,7 @@
 
 **A single-player FPS about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. The in-game interface is in Turkish.
 
-**v0.13.1** · [Playable build](docs/index.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v0.13.1** · [Download the HTML demo](https://github.com/uygaer/Sincross/releases/download/v0.13.1/Sincross-v0.13.1-Demo.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 ## Play
 
@@ -18,16 +18,21 @@ For a quick first run, choose **Mendirek → Isınma → Başla**. Take the stai
 | Survival | Survive eight waves on one life. Each elimination restores up to 10 HP. |
 | Parkour | Complete two different circuits. Return to the last gate with R while holding the knife. |
 
-### Default controls
+### Recommended controls
+
+To use this layout, open **Ayarlar → Tuş Atamaları** and bind lean left to **Q** and the performance overlay to **O**.
 
 | Action | Input |
 | --- | --- |
 | Move, sprint, jump | WASD, Shift, Space |
-| Crouch, slide, mantle | Left Ctrl, V while sprinting, T near a ledge |
-| Lean left or right | C or E |
+| Crouch only | Left Ctrl |
+| Crouch or slide while sprinting | V |
+| Mantle near a ledge | T |
+| Lean left / right | Q / E |
 | Fire, aim | Left or right mouse button |
 | Switch equipment, reload, change fire mode, inspect | 1–5, R, B, F |
-| Pause, toggle performance display | Esc, Q |
+| Pause | Esc |
+| Toggle performance overlay | O |
 
 ## Engineering notes
 
