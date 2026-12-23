@@ -8,7 +8,7 @@
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
 
 <p align="center">
-  <img src="./logo.webp" width="140" alt="Sincross+">
+  <img src="./Sincross-social.jpg" width="720" alt="Sincross Arena FPS">
 </p>
 
 ## Play
