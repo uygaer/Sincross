@@ -1,3 +1,13 @@
+# Sincross+ v0.13.2
+
+Select **EN** or **TR** in the main menu or open **Settings → General → Language**. Turkish is the default. You can change languages mid-match while paused. Your choice is saved locally when browser storage is available.
+
+Menus, key bindings, HUD prompts, notifications and results now support both languages across **Assault**, **Warmup**, **Survival**, **Reflex** and **Parkour**.
+
+Download **Sincross-v0.13.2.html** and open it in a desktop browser with WebGL 2. Select **Fullscreen** and allow keyboard lock to prevent **Ctrl+W** from closing the tab. If keyboard lock is unavailable, rebind **Crouch Only**.
+
+---
+
 # Sincross+ v0.13.1
 
 This update gives each arena a different way to approach an opponent.
