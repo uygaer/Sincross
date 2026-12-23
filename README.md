@@ -43,15 +43,29 @@ By default, **C** is bound to **Lean Left** and **Q** to **Performance Overlay**
 | Pause | Esc |
 | Performance Overlay | O |
 
-## Development Notes
+## Gameplay & Mechanics
 
-**Localization.** The [language module](src/i18n.js) handles menu labels, HUD prompts and match results. It uses different terms for a kill streak and automatic fire, and keeps Assault and Survival separate.
+Movement is a big part of Sincross. Chain bunny hops to carry momentum, slide into cover, vault over obstacles, or counter-strafe to line up a precise shot. Try finding your own routes through each arena and see how much faster you can get.
 
-**Counter-strafing.** Reversing input should help the player stop without immediately sending them backward. In [groundMove](src/simulation.js), the brake only removes velocity against the requested direction. The ordinary acceleration step handles the change of direction. The [handling tests](tests/handling.cjs) measure how spread responds as the player slows down.
+**Gunplay** is built around timing and control. Each weapon has its own animations, recoil, and handling. Aim down sights, control your spray, and follow the bullet tracers to see where your shots land. Headshots reward precision, while movement and sustained fire affect accuracy.
 
-**Playing above and below cover.** On Mendirek, a bridge needs to stop shots through its floor while leaving the lane below open. [Arena geometry](src/arena.js) defines both the underside and the walking surface. The [crossing tests](tests/crossings.cjs) walk both routes and check head clearance, sight lines and impacts. Bots navigate at ground level.
+Bots take cover, peek around corners, and reposition based on where they last saw you. Try switching from Warmup to Assault and see how differently the same arena plays when enemies start shooting back.
 
-**Repeatable movement.** The simulation splits frame time into steps of at most 1/240 second. The [parkour test](tests/routes.cjs) uses input and camera movement to complete both laps at simulated 60, 144 and 280 Hz. These are test frequencies, not GPU benchmarks.
+**Performance** has been a priority throughout development, with a focus on responsive controls and consistent movement across different frame rates. An optional performance overlay displays FPS, frame time, 1% lows, and movement speed.
+
+## Developer's Note
+
+I've spent thousands of hours playing FPS games over the years. Somewhere along the way, I found myself paying just as much attention to how a game feels as to how well I was playing it.
+
+The timing of a counter-strafe, the momentum of a well-executed bunny hop, the way a weapon feels when you fire it. These are the little things that made me want to build a game of my own.
+
+Sincross is my attempt to bring some of my favorite mechanics together and explore what makes an FPS enjoyable to play.
+
+I'm still very much at the beginning of my journey as a game developer. With the help of AI and other development tools, I was able to turn this idea into a playable project. I'll keep learning by experimenting, playing the game, and improving it wherever I can.
+
+I still have a lot to learn and plenty to improve, but I'm proud of how far this project has come.
+
+**Uygar Güner · UYGAER**
 
 ## Run the tests
 
@@ -67,4 +81,4 @@ The five suites cover movement and combat, accuracy, mantling, multi-level trave
 
 The [source directory](src/) contains the language module and the gameplay modules used by the tests, including [bot tactics](src/tactics.js), [mode rules](src/modes.js) and [input mapping](src/controls.js). The [demo](docs/index.html) is a standalone export. Editing a module changes the tests that load it. The demo is built separately from the development project, which also contains the rendering pipeline, model exporters and original artwork.
 
-**Project by Uygar Güner (UYGAER).** I set the gameplay direction and tuned the project through playtesting and feedback. I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
+I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
