@@ -65,7 +65,7 @@ I'm still very much at the beginning of my journey as a game developer. With the
 
 I still have a lot to learn and plenty to improve, but I'm proud of how far this project has come.
 
-**Uygar Güner · UYGAER**
+**Uygar Güner · boppin**
 
 ## Run the tests
 
