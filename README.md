@@ -37,7 +37,7 @@ To use this layout, open **Ayarlar → Tuş Atamaları** and bind lean left to *
 | Pause | Esc |
 | Toggle performance overlay | O |
 
-## Engineering notes
+## Geliştirme Notları
 
 **Counter-strafing.** Reversing input should help the player stop without immediately sending them backward. In [groundMove](src/simulation.js), the brake only removes velocity against the requested direction. The ordinary acceleration step handles the change of direction. The [handling tests](tests/handling.cjs) measure how spread responds as the player slows down.
 
