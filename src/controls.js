@@ -2,7 +2,7 @@
 // physical keys to those IDs, including key-up events and optional mouse buttons.
 const commands=[
  ['KeyW','İleri'],['KeyS','Geri'],['KeyA','Sola'],['KeyD','Sağa'],
- ['KeyQ','Sola peek'],['KeyE','Sağa peek'],['ShiftLeft','Koş'],['Space','Zıpla'],
+ ['KeyQ','Sola eğil'],['KeyE','Sağa eğil'],['ShiftLeft','Koş'],['Space','Zıpla'],
  ['KeyC','Çömel / kay'],['ControlLeft','Sadece çömel'],['Mouse0','Ateş / kes'],['Mouse2','Nişan / çevir'],
  ['Digit1','MP7A1'],['Digit2','GX-9'],['Digit3','Bıçak'],['Digit4','UZO'],['Digit5','Showgun'],['KeyR','Mermi değiştir'],['KeyB','Ateş modu'],
  ['KeyT','Tutun ve tırman'],['KeyF','İncele / çevir'],['KeyV','FPS göstergesi']
@@ -47,17 +47,15 @@ function setWheel(o){
 }
 function refreshWheel(){
  const jump=$('wheelJump'),weapon=$('wheelWeapon')
- for(const [select,other,action] of [[jump,weapon,'silah değiştirmeye'],[weapon,jump,'zıplamaya']]){
+ for(const [select,other] of [[jump,weapon],[weapon,jump]]){
   for(const opt of select.options){
    opt.disabled=!!(+opt.value & +other.value)
-   opt.title=opt.disabled?'Bu yön zaten '+action+' atanmış.':''
+   opt.title=opt.disabled?copy.wheelTaken(other===jump):''
   }
  }
  const j=+jump.value,w=+weapon.value
- const dir=['','Aşağı','Yukarı','İki yön']
- $('wheelHint').textContent=j&&w?'Her yön bir işlevde. Değiştirmek için önce birini kapat.':
-   j||w?dir[j||w]+(j?' zıplamaya':' silah değiştirmeye')+' atanmış. Aynı yön iki işlevde kullanılamaz.':
-   'Her tekerlek yönüne yalnızca bir işlev atayabilirsin.'
+ $('wheelHint').textContent=j&&w?uiText('Her yön bir işlevde. Değiştirmek için önce birini kapat.'):
+   j||w?copy.wheel(j||w,!!j):uiText('Her tekerlek yönüne yalnızca bir işlev atayabilirsin.')
 }
 let stagedKeys={},capture=null
 const settingsTabs={general:'tabGeneral',layout:'tabKeys',sight:'tabSight',skins:'tabSkins'}
@@ -73,11 +71,11 @@ function switchPanel(active){
 function renderKeys(hint='Bir komutu seç ve yeni tuşa bas. Çakışan tuşlar yer değiştirir.'){
  const list=$('bindings')
  list.textContent=''
- $('hint').textContent=hint
+ $('hint').textContent=uiText(hint)
  for(const [action,label] of commands){
   const button=document.createElement('button')
   button.className='binding'+(capture===action?' listening':'')
-  button.textContent=label
+  button.textContent=uiText(label)
   const tag=document.createElement('b')
   tag.textContent=capture===action?'…':keyName(stagedKeys[action])
   button.append(tag)
@@ -90,7 +88,7 @@ function renderKeys(hint='Bir komutu seç ve yeni tuşa bas. Çakışan tuşlar 
 }
 function assignKey(code){
  if(!code||['MetaLeft','MetaRight','CapsLock','Unidentified','F5','F11','F12','NumLock'].includes(code)){
-  $('hint').textContent='Bu tuş sistem tarafından kullanılıyor. Başka bir tuş seç.'
+  $('hint').textContent=uiText('Bu tuş sistem tarafından kullanılıyor. Başka bir tuş seç.')
   return
  }
  const other=remap(stagedKeys,capture,code)

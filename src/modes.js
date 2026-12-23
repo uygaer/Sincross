@@ -185,7 +185,7 @@ function closeTrial(m,ratio){
   m.hit=.13;m.critical=center;m.emit(center?'bull':'hit')
   m.burst(a.at,7,0x56fff0,1.85)
  }else{s.chain=0;m.emit('miss')}
- m.notice=hit?(center?'MERKEZ   ':'')+ms+' ms   +'+points:'KAÇTI'
+ m.notice=hit?{center,ms,points}:'KAÇTI'
  m.kill=.38;m.prevTarget=a.at;m.target=null
  const next=stageOf(m)!==stage
  m.nextTarget=m.time+(next?1.32:.235+.36*m.trainingRandom())

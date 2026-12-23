@@ -775,19 +775,18 @@ class Match{
     if(triple)this.emit('triple')
     const points=(critical?150:100)+min(5,s.chain-1)*25+bonus
     s.score+=points;this.kill=.93
-    this.notice=(blade?(this.options.butterfly?'KELEBEK':item.name):critical?'KAFA VURUŞU':'ÖLDÜRME')+'   +'+points
+    this.notice={label:triple?'ÜÇLÜ SERİ':blade?(this.options.butterfly?'KELEBEK':item.name):critical?'KAFA VURUŞU':'ÖLDÜRME',points}
     b.collapse=(s.kills-1)%3
     b.fade=fallTime;b.firePose=0;b.wait=.73+this.random()*.41;b.wind=0
     this.emit(critical?'head':'kill')
     this.burst([b.x,1.18,b.z],23,0xd5e1ec,5.9)
     p.hp=min(100,p.hp+(this.survival?survivalHeal:9))
-    if(triple)this.notice='ÜÇLÜ SERİ   +'+points
     if(!this.options.unlimited&&(p.slide||!p.ground)){
      const before=blade?p.stored[0]:p.ammo
      const added=min(6,(blade?capacity:item.max)-before)
      if(blade)p.stored[0]+=added
      else p.ammo+=added
-     if(added)this.notice='AKIŞ   +'+added+' MERMİ   •   '+this.notice
+     if(added)this.notice.added=added
     }
    }else this.emit('hit')
  }
