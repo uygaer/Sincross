@@ -22,34 +22,32 @@ For a quick first run, select **Mendirek → Warmup → Play**. Take the stairs 
 | Mode | Objective |
 | --- | --- |
 | Assault | Chain kills to score points in 60, 90 or 120 seconds. |
-| Warmup | Practice with unlimited time and bots that hold their fire. |
 | Reflex | Hit 24 targets across speed, tracking and single-shot drills. |
 | Survival | Clear eight stages on one life. Recover up to 10 HP per kill. |
 | Parkour | Complete two different circuits. Return to the last gate with R while holding the knife. |
+| Warmup | Practice with unlimited time and bots that hold their fire. |
 
-### Recommended controls
-
-By default, **C** is bound to **Lean Left** and **Q** to **Performance Overlay**. For the layout below, open **Settings → Key Bindings**, bind **Lean Left** to **Q** and **Performance Overlay** to **O**, then select **Apply**.
+### Customizable controls
 
 | Action | Input |
 | --- | --- |
-| Move Forward / Backward, Strafe Left / Right | W / S, A / D |
+| Move Forward / Backward, Left / Right | W / S, A / D |
 | Sprint / Jump | Left Shift / Space |
 | Crouch Only | Left Ctrl |
 | Crouch / Slide | V (slide while sprinting) |
 | Mantle | T near a ledge |
 | Lean Left / Lean Right | Q / E |
-| Fire / Slash | Left mouse button |
-| Aim Down Sights / Spin | Right mouse button |
+| Fire | LMB |
+| Aim Down Sights / ADS | RMB |
 | MP7A1 / GX-9 / Knife / UZO / Showgun | 1 / 2 / 3 / 4 / 5 |
 | Reload / Fire Mode | R / B |
-| Inspect Weapon / Spin | F |
-| Pause | Esc |
+| Inspect Weapon | F |
+| Pause Menu | Esc |
 | Performance Overlay | O |
 
 ## Gameplay & Mechanics
 
-Movement is a big part of Sincross. Chain bunny hops to carry momentum, slide into cover, vault over obstacles, or counter-strafe to line up a precise shot. Try finding your own routes through each arena and see how much faster you can get.
+Movement is a big part of Sincross+. Chain bunny hops to carry momentum, slide into cover, vault over obstacles, or counter-strafe to line up a precise shot. Try finding your own routes through each arena and see how much faster you can get.
 
 **Gunplay** is built around timing and control. Each weapon has its own animations, recoil, and handling. Aim down sights, control your spray, and follow the bullet tracers to see where your shots land. Headshots reward precision, while movement and sustained fire affect accuracy.
 
@@ -69,7 +67,7 @@ I'm still very much at the beginning of my journey as a game developer. With the
 
 I still have a lot to learn and plenty to improve, but I'm proud of how far this project has come.
 
-**Uygar Güner · boppin**
+**· boppin**
 
 ## Run the tests
 
