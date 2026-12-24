@@ -17,7 +17,7 @@ Download the HTML build and open it in a desktop browser with WebGL 2. If you do
 
 **Language** · Turkish is the default. Select **EN** in the main menu to switch to English or **TR** to switch back. You can also use **Settings → General → Language** while paused. The change takes effect immediately. Your browser remembers your choice when local storage is available.
 
-For a quick first run, select **Mendirek → Warmup → Play**. Take the stairs on the right, follow the yellow edges across the container roofs, then drop into the lane below. Try the same route in **Assault** with bots returning fire.
+For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play**. Take the stairs on the right, follow the yellow edges across the container roofs, then drop into the lane below. Try the same route in **Assault** with bots returning fire.
 
 | Mode | Objective |
 | --- | --- |
