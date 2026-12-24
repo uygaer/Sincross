@@ -27,27 +27,28 @@ For a quick first run, select **Mendirek → Warmup → Play**. Take the stairs 
 | Parkour | Complete two different circuits. Return to the last gate with R while holding the knife. |
 | Warmup | Practice with unlimited time and bots that hold their fire. |
 
-### Customizable controls
+### Customizable Controls
 
 | Action | Input |
 | --- | --- |
 | Move Forward / Backward, Left / Right | W / S, A / D |
 | Sprint / Jump | Left Shift / Space |
 | Crouch Only | Left Ctrl |
-| Crouch / Slide | V (slide while sprinting) |
-| Mantle | T near a ledge |
+| Crouch / Slide | V (only while sprinting) |
+| Vault | T (near a ledge) |
 | Lean Left / Lean Right | Q / E |
 | Fire | LMB |
 | Aim Down Sights / ADS | RMB |
 | MP7A1 / GX-9 / Knife / UZO / Showgun | 1 / 2 / 3 / 4 / 5 |
-| Reload / Fire Mode | R / B |
+| Reload | R / B |
+| Fire Mode | B |
 | Inspect Weapon | F |
-| Pause Menu | Esc |
 | Performance Overlay | O |
+| Pause Menu | Esc |
 
 ## Gameplay & Mechanics
 
-Movement is a big part of Sincross+. Chain bunny hops to carry momentum, slide into cover, vault over obstacles, or counter-strafe to line up a precise shot. Try finding your own routes through each arena and see how much faster you can get.
+Aim & Movement is a big part of Sincross+. Chain bunny hops to carry momentum, slide into cover, vault over obstacles, or counter-strafe to line up a precise shot. Try finding your own routes through each arena and see how much faster you can get.
 
 **Gunplay** is built around timing and control. Each weapon has its own animations, recoil, and handling. Aim down sights, control your spray, and follow the bullet tracers to see where your shots land. Headshots reward precision, while movement and sustained fire affect accuracy.
 
