@@ -400,13 +400,9 @@ function knifePose(p,t){
  return {hand,other,spin,open}
 }
 function knifeView(g,p,t){
- const {hand:base,other,spin,open}=knifePose(p,t)
- // Tilt the entire wrist, including the index, for the shorter folding blade.
- const bank=options.tac?phase(-base[1][2],.46,.96):0
- const hand=bank?frame(base,O,0,.36*bank,-.058*bank):base
+ const {hand,other,spin,open}=knifePose(p,t)
  const pivot=frame(hand,O,0,0,spin)
- if(options.tac)g.hands.part(pivot,tacKnife)
- else if(options.oldKnife)g.part(pivot,talon)
+ if(options.oldKnife)g.part(pivot,talon)
  else g.hands.part(pivot,fadeKnife)
  ringHand(g,hand,open)
  const left=[other[0],mul(other[2],-1),other[1],other[3]]

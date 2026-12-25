@@ -1,3 +1,12 @@
+# Sincross+ v0.13.4
+
+Survival now opens by default. Choose Normal or Competitive in Survival and Assault. Bots use cover, flank and search your last known position after losing sight of you.
+
+- Bots move as soon as a stage starts. Opening shots remain staggered.
+- Competitive teams coordinate more closely in later stages. Bot hits deal slightly more damage.
+- Recover 10 HP per kill and 20 HP between stages, up to 100 HP.
+- The knife selection now includes Karambit V1, Karambit V2 and Kelebek.
+
 # Sincross+ v0.13.2
 
 Select **EN** or **TR** in the main menu or open **Settings → General → Language**. Turkish is the default. You can change languages mid-match while paused. Your choice is saved locally when browser storage is available.

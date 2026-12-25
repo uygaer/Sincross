@@ -1,5 +1,5 @@
 // Match rules keep all time in simulation seconds. No setTimeout survives pause.
-const modeNames={blitz:'AKIN',warmup:'ISINMA',reflex:'REFLEX',survival:'SURVIVAL',parkour:'PARKOUR'}
+const modeNames={survival:'SURVIVAL',blitz:'AKIN',warmup:'ISINMA',reflex:'REFLEX',parkour:'PARKOUR'}
 const waveCount=8
 function startRules(m){
  const p=m.p
@@ -26,51 +26,99 @@ function activateRound(m){
   if(m.roundIntro)trialTick(m)
  }else m.resizeBots(m.options.bots,true)
 }
-// Choose an approach sector first, then spread the wave across its lanes.
-// Leave the opposite side open for retreat even at the final population.
-function wavePositions(m,count){
- const p=m.p,eye=eyePos(p),nearCenter=hypot(p.x,p.z)<4
- const angle=(nearCenter?p.yaw:atan2(p.x,p.z))+(m.random()-.5)*.63
- const dx=-sin(angle),dz=-cos(angle)
- const sites=[]
- for(const a of grid){
-  if(!a.open||a.links.length<3||abs(a.x)>limits[0]-1||abs(a.z)>limits[1]-1)continue
-  const x=a.x-p.x,z=a.z-p.z,d=hypot(x,z)
-  if(d<10||x*dx+z*dz<.25*d||groundCover.some(c=>inside(a,c,.52)))continue
-  const blocked=!visibleFrom(a,eye)
-  sites.push({x:a.x,z:a.z,space:11,cost:abs(d-17)*.22+(blocked?0:4)+m.random()*1.5})
+// Rebuild once per arena. Keep only the connected floor, away from narrow edges.
+let spawnFloor=[],safeRange=0
+function prepareFloor(){
+ safeRange=max(10,.39*hypot(...limits))
+ const start=grid.find(a=>a.open&&a.links.length===4&&hypot(a.x,a.z)<9)
+ const q=[start]
+ start.reachable=true
+ for(let i=0;i<q.length;i++)for(const a of q[i].links)if(!a.reachable){
+  a.reachable=true;q.push(a)
  }
- const result=[]
- for(let i=0;i<count;i++){
-  let pick,best=-Infinity
-  for(const a of sites){
-   const score=a.space-a.cost-12*max(0,5-a.space)
-   if(score>best){best=score;pick=a}
+ spawnFloor=q.filter(a=>a.links.length>=3&&abs(a.x)<limits[0]-1&&abs(a.z)<limits[1]-1&&
+  !groundCover.some(w=>inside(a,w,.52)))
+}
+// Conservative screen test. If any part could be in frame, require one
+// solid floor-to-roof obstacle across the entire standing silhouette.
+function concealed(a,cam,half){
+ const eye=cam[3],x=a.x-eye[0],z=a.z-eye[2]
+ const r=cam[0],back=cam[2],y=1-eye[1]
+ const side=abs(x*r[0]+y*r[1]+z*r[2]),depth=-(x*back[0]+y*back[1]+z*back[2])
+ if(depth< -1.25||side>depth*half+1.25*sqrt(1+half*half))return true
+ for(const w of cover){
+  if(w[8]||w[4]<min(2,eye[1])||wallRay(eye,[x,2-eye[1],z],w,-.56)>=1)continue
+  return true
+ }
+ return false
+}
+// Select a whole group together. Retry a different approach sector before
+// relaxing inter-bot spacing. Range and screen visibility are hard limits.
+function spawnGroup(m,count,wave=false,ignore=null){
+ const p=m.p,cam=cameraOf(p),half=tan((m.options.fov+3.2*p.boost)*rad/2)*mix(1,.57,p.ads)
+ const sites=[],range=safeRange
+ // Shuffle one of each band per trio. Nearby sites still need the same
+ // visibility, retreat-sector and separation checks as distant ones.
+ const radii=[]
+ for(let i=0;i<count;i+=3){
+  const first=Math.floor(m.random()*3),step=m.random()<.5?1:2
+  for(let k=0;k<3;k++){
+   const band=(first+k*step)%3
+   radii.push(range*([1.1,1.53,2.06][band]+m.random()*.12))
   }
-  if(!pick||pick.space<1.1)break
-  result.push(pick)
-  for(const a of sites)a.space=min(a.space,gap(a,pick))
+ }
+ for(const a of spawnFloor){
+  const x=a.x-p.x,z=a.z-p.z,d2=x*x+z*z
+  if(d2<range*range)continue
+  let space=100
+  if(!wave)for(const b of m.bots)if(b!==ignore&&!b.wait)
+   space=min(space,(a.x-b.x)**2+(a.z-b.z)**2)
+  if(space<12.25)continue
+  const d=sqrt(d2),front=-(x*sin(p.yaw)+z*cos(p.yaw))/d
+  sites.push({a,x,z,d,space,base:space,score:m.random()*1.3+.54*front,safe:null})
+ }
+ const bearing=hypot(p.x,p.z)>4?atan2(p.x,p.z):p.yaw+PI
+ let result=[]
+ for(const offset of wave?[0,1,-1,1.65,-1.65,PI,.5,-.5,null]:[null]){
+  const angle=bearing+offset,dx=-sin(angle),dz=-cos(angle),group=[]
+  for(const s of sites)s.space=offset===null||s.x*dx+s.z*dz>.1?s.base:0
+  while(group.length<count){
+   let best=-Infinity,pick
+   for(const s of sites){
+    if(s.space<12.25||s.safe===false)continue
+    const score=s.score-.56*abs(s.d-radii[group.length])+min(81,s.space)*.031-(s.space<25?32:0)
+    if(score<=best)continue
+    if(s.safe===null)s.safe=concealed(s.a,cam,half)
+    if(s.safe){best=score;pick=s}
+   }
+   if(!pick)break
+   group.push(pick.a)
+   for(const s of sites)if(s.space)s.space=min(s.space,(s.x-pick.x)**2+(s.z-pick.z)**2)
+  }
+  if(group.length>result.length)result=group
+  if(group.length===count&&group.every((a,i)=>group.every((b,j)=>j<=i||gap(a,b)>=5)))return group
  }
  return result
 }
+function wavePositions(m,count){return spawnGroup(m,count,true)}
 function beginWave(m){
  m.wave++;m.nextWave=0
+ m.skill=profileFor(m.level,m.mode,m.wave)
  const n=min(maxBots,1+m.wave)
  m.bots.length=0
  const places=wavePositions(m,n)
  for(let i=0;i<n;i++){
   const site=places[i]
-  const b=bot(site?.x||0,site?.z||0,i)
-  if(!site)m.spawn(b)
-  // Reinforcements are visible and vulnerable before they start advancing.
-  b.deploy=m.time+Math.floor(i/3)*1.2
-  b.cool=.55+.22*(i%3)
+  const b=bot(0,0,i)
+  m.spawn(b,site)
+  // All routes start immediately. Stagger only the first firing opportunity.
+  b.cool=m.skill.ready+.17*(i%3)+.09*Math.floor(i/3)
   m.bots.push(b)
  }
- m.nextNav=0
+ m.report=m.noise=null;m.fireAt=m.time;m.volley=0
  m.p.guard=1.15
  if(m.wave>1){
-  m.p.hp=min(100,m.p.hp+28)
+  m.p.hp=min(100,m.p.hp+waveHeal)
   m.emit('wave')
  }
 }
@@ -81,7 +129,7 @@ function waveTick(m){
  if(m.p.hp<=0){finish(m);return}
  if(m.nextWave){
   if(m.time>=m.nextWave)beginWave(m)
- }else if(m.bots.every(b=>b.wait>0)){
+ }else if(m.bots.every(b=>b.wait>0&&!b.pending)){
   if(m.wave===waveCount)finish(m,true)
   else m.nextWave=m.time+2.3
  }

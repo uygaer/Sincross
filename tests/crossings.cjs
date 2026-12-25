@@ -51,8 +51,9 @@ require('./core.cjs')(()=>{
   assert(p.ground&&p.y===0)
  }
  for(let id=0;id<3;id++){
-  setArena(id);navigation(player())
-  assert(!grid.some(a=>a.open&&!Number.isFinite(a.dist)), 'Disconnected grid '+id)
+  setArena(id)
+  assert(!grid.some(a=>a.open&&!a.reachable), 'Disconnected grid '+id)
+  for(const a of spawnFloor)assert(routeTo(player(),a).length>0)
   for(const [x,z] of spawns)assert(!groundCover.some(w=>inside({x,z},w,.35)))
  }
  console.log('PASS underside impact, blocked sight, jump clearance, connected bot navigation and spawns')

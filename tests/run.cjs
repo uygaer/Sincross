@@ -1,7 +1,7 @@
 const { spawnSync } = require('node:child_process')
 const { join } = require('node:path')
 
-const suites = ['simulation', 'handling', 'vault', 'crossings', 'routes']
+const suites = ['simulation', 'handling', 'vault', 'crossings', 'routes', 'tactics', 'waves', 'survival']
 for (const suite of suites) {
   console.log('\nRunning ' + suite)
   const result = spawnSync(process.execPath, [join(__dirname, suite + '.cjs')], { stdio: 'inherit' })

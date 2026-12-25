@@ -2,7 +2,7 @@
 
 **A single-player FPS about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v0.13.2** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v0.13.2/Sincross-v0.13.2.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v0.13.4** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v0.13.4/Sincross-v0.13.4.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
@@ -21,11 +21,11 @@ For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play
 
 | Mode | Objective |
 | --- | --- |
+| Survival (default) | Clear eight stages on one life. Recover 10 HP per kill and 20 HP between stages, up to 100 HP. |
 | Assault | Chain kills to score points in 60, 90 or 120 seconds. |
-| Reflex | Hit 24 targets across speed, tracking and single-shot drills. |
-| Survival | Clear eight stages on one life. Recover up to 10 HP per kill. |
-| Parkour | Complete two different circuits. Return to the last gate with R while holding the knife. |
 | Warmup | Practice with unlimited time and bots that hold their fire. |
+| Reflex | Hit 24 targets across speed, tracking and single-shot drills. |
+| Parkour | Complete two different circuits. Return to the last gate with R while holding the knife. |
 
 ### Customizable Controls
 
@@ -78,7 +78,7 @@ With Node.js 24, run the following command from the repository root. No package 
 node tests/run.cjs
 ```
 
-The five suites cover movement and combat, accuracy, mantling, multi-level traversal and complete parkour runs. GitHub Actions runs the same command for pushes and pull requests.
+The eight suites cover movement and combat, accuracy, mantling, multi-level traversal complete parkour runs, bot tactics and wave transitions. GitHub Actions runs the same command for pushes and pull requests.
 
 ## Repository scope
 

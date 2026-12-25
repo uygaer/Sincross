@@ -33,8 +33,8 @@ const spinClock=remaining=>{
 }
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
-const survivalHeal=10
-const defaults={butterfly:true,tac:false,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,scale:100,difficulty:2,reticle:0,fps:true}
+const survivalHeal=10,waveHeal=20
+const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,scale:100,difficulty:2,reticle:0,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -442,11 +442,11 @@ function movement(p,keys,aim,dt,heading=p.yaw){
  updateAccuracy(p,dt)
 }
 function bot(x,z,id){
- return {x,z,y:0,id,deploy:0,nextThink:0,planAt:.13+id*.071,stage:'seek',sees:false,
+ return {x,z,y:0,id,nextSight:0,pending:false,firstSweep:false,sweeping:false,destination:null,path:[],nextPoint:null,expire:0,nextThink:0,planAt:.13+id*.071,stage:'seek',sees:false,
   ready:0,mark:null,collapse:0,lastSeen:null,pocket:null,tilt:0,firePose:0,strideX:0,strideZ:0,fade:0,hp:100,yaw:0,step:id*2.12,pace:0,hit:0,wait:0,dir:id%2?-1:1,
   change:.4+id*.11,cool:.88+id*.38,wind:0,vx:0,vz:0}
 }
-// Shared distance field recomputed at 5 Hz. Runners route around tall walls.
+// Connected floor used by independent tactical routes.
 let gridWidth,gridDepth
 const grid=[],navQueue=[]
 let bevels=[],groundCover=[],solids=[]
@@ -464,7 +464,7 @@ function setArena(id){
  grid.length=0
  for(let i=0;i<gridWidth*gridDepth;i++){
   const x=i%gridWidth-limits[0]+.5,z=Math.floor(i/gridWidth)-limits[1]+.5
-  grid.push({x,z,open:!groundCover.some(c=>inside({x,z},c,.35)),links:[],dist:Infinity})
+  grid.push({x,z,open:!groundCover.some(c=>inside({x,z},c,.35)),links:[],visit:0,parent:null})
  }
  grid.forEach((a,i)=>{
   if(!a.open)return
@@ -475,31 +475,9 @@ function setArena(id){
  })
  spawns=id?grid.filter(a=>a.open&&abs(a.x)<limits[0]-1&&abs(a.z)<limits[1]-1&&
   (a.x+17.5)%4===1&&(a.z+15.5)%4===1).map(a=>[a.x,a.z]):islandSpawns.filter(([x,z])=>!groundCover.some(w=>inside({x,z},w,.4)))
- collectPockets()
+ prepareFloor();collectPockets()
 }
 setArena(0)
-function navigation(p){
- let start=null,best=Infinity
- for(const a of grid){
-  a.dist=Infinity
-  if(a.open&&gap(p,a)<best){best=gap(p,a);start=a}
- }
- start.dist=0
- const q=navQueue;q.length=1;q[0]=start
- for(let i=0;i<q.length;i++)for(const n of q[i].links)if(n.dist===Infinity){n.dist=q[i].dist+1;q.push(n)}
-}
-function waypoint(b){
- let best=Infinity,target=b
- const ix=Math.floor(b.x+limits[0]),iz=Math.floor(b.z+limits[1])
- for(let j=max(0,iz-2);j<=min(iz+2,gridDepth-1);j++)
- for(let i=max(0,ix-2);i<=min(ix+2,gridWidth-1);i++){
-  const a=grid[j*gridWidth+i]
-  if(!a.open||abs(b.x-a.x)>1.7||abs(b.z-a.z)>1.7)continue
-  const cost=a.dist+.78*gap(a,b)
-  if(cost<best){best=cost;target=a}
- }
- return target
-}
 // Pair corrections are rare. Use the same wall sweep as ordinary travel.
 function separateBots(bots){
  const separation=1.02
@@ -534,7 +512,9 @@ class Match{
   setArena(this.options.arena)
   this.map=arenaId
   this.duration=validDuration(this.options.duration)
-  this.level=this.options.difficulty;this.mode=mode;this.time=0;this.finished=false;this.nextNav=0
+  this.level=botLevel(this.options.difficulty);this.mode=mode
+  this.skill=profileFor(this.level,mode,1)
+  this.time=0;this.finished=false;this.report=this.noise=null;this.fireAt=this.volley=0
   this.usedUnlimited=!!this.options.unlimited
   this.stats={score:0,bonus:0,kills:0,heads:0,shots:0,hits:0,deaths:0,chain:0,peak:0,centers:0,moving:0,movingHits:0,top:0,hops:0,jumps:0,vaults:0}
   this.p=player()
@@ -550,14 +530,14 @@ class Match{
   if(this.countdown||this.race||this.practice||this.survival)return
   const size=clamp(Math.round(count??5),0,maxBots)
   if(!initial&&size!==this.bots.length)this.changedCount=true
-  const spots=[[-3,4],[3,1],[9,-4],[-9,1],[4,-10],[-11,-4],[10,10],[7,-12],[-5,10],[14,-4]]
   this.bots.length=min(size,this.bots.length)
-  while(this.bots.length<size){
-   const i=this.bots.length,b=bot(...spots[i],i)
-   if(!initial||this.map||(this.roundIntro&&gap(b,this.p)<5)||cover.some(w=>inside(b,w,.4)))this.spawn(b)
+  if(this.bots.length===size)return
+  const group=spawnGroup(this,size-this.bots.length)
+  for(let i=0;this.bots.length<size;i++){
+   const b=bot(0,0,this.bots.length)
+   this.spawn(b,group[i])
    this.bots.push(b)
   }
-  this.nextNav=0
  }
  release(){this.frameTurn=0;this.aim=false;this.fire=false;this.tap=false;this.keys.clear();this.p.latched=0;this.p.buffer=0;this.p.jump=0}
  queueJump(){
@@ -687,6 +667,7 @@ class Match{
   const moving=!p.ground||hypot(p.vx,p.vz)>1
   if(moving)s.moving++
   s.shots++;p.fireCD=item.delay;p.buffer=0
+  if(!blade&&this.bots.length)this.noise={x:Math.round(p.x/5)*5,z:Math.round(p.z/5)*5,y:1.55,time:this.time}
   if(blade){
    p.cutFrom=p.spin;p.spin=0;p.slash=item.delay
    this.emit('swipe')
@@ -790,35 +771,37 @@ class Match{
     }
    }else this.emit('hit')
  }
- spawn(b){
-  const p=this.p
-  let best=-Infinity,chosen
-  for(const [x,z] of spawns){
-   const d=gap(p,{x,z})
-   let nearest=5
-   for(const other of this.bots)if(other!==b&&!other.wait)nearest=min(nearest,gap(other,{x,z}))
-   const facing=(-(x-p.x)*sin(p.yaw)-(z-p.z)*cos(p.yaw))/max(d,.01)
-   const score=this.random()*2.5+facing*2.5-abs(d-11)*.37-(d<5?25:0)+nearest-20*max(0,3-nearest)
-   if(score>best){best=score;chosen=[x,z]}
-  }
-  Object.assign(b,bot(...(chosen||spawns[b.id%spawns.length]),b.id))
+ spawn(b,site){
+  const a=site||spawnGroup(this,1,false,b)[0]
+  if(!a){b.pending=true;b.wait=.33;b.fade=0;return}
+  Object.assign(b,bot(a.x,a.z,b.id))
+  b.firstSweep=this.time<.1
+  b.planAt=this.time+.3+this.random()*.48
+  b.cool=(.7+this.random()*.62)*(this.mode==='blitz'?this.skill.assaultPace:1)
  }
  enemy(b,dt,goal){
-  const p=this.p,level=this.level+(this.survival?min(5,this.wave-1)*.24:0)
+  const p=this.p,skill=this.skill,ramp=this.survival?(this.wave-1)/7:0
   if(b.wait){
    b.fade=max(0,b.fade-dt)
-   if(!this.survival){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
+   if(!this.survival||b.pending){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
    return
   }
-  const dx=p.x-b.x,dz=p.z-b.z,d=max(.001,hypot(dx,dz))
-  b.yaw=atan2(dx,dz)
   b.hit*=exp(-dt*16)
-  if(this.time<b.deploy)return
   if(this.time>=b.nextThink)think(this,b,goal)
-  const clear=b.sees
+  // Check occlusion more often only during an actual firing wind-up.
+  // Losing sight cancels the shot. Reacquisition needs a fresh reaction.
+  else if(b.wind&&this.time>=b.nextSight){
+   b.nextSight=this.time+1/90
+   if(!visibleFrom(b,goal))breakContact(b)
+  }
+  const clear=b.sees,dest=moveGoal(b)
+  const look=b.lastSeen||dest
+  const dx=look?look.x-b.x:clear?goal[0]-b.x:sin(b.yaw)
+  const dz=look?look.z-b.z:clear?goal[2]-b.z:cos(b.yaw)
+  const d=max(.001,hypot(dx,dz))
+  if(d>.01)b.yaw=atan2(dx,dz)
   b.firePose*=exp(-dt*15)
   b.ready=chase(b.ready||0,b.wind||b.firePose>.13?1:0,b.wind?28:8,dt)
-  const dest=moveGoal(this,b)
   b.tilt=chase(b.tilt,b.stage==='peek'?clamp((b.pocket.show.x-b.pocket.hide.x)*cos(b.yaw)-(b.pocket.show.z-b.pocket.hide.z)*sin(b.yaw),-1,1):0,14,dt)
   b.change-=dt
   if(b.change<0){b.change=.42+this.random()*.94;b.dir*=-1}
@@ -826,25 +809,26 @@ class Match{
   if(dest){
    const dist=max(.52,gap(b,dest))
    u=(dest.x-b.x)/dist;v=(dest.z-b.z)/dist
-  }else if(!clear){
-   const target=waypoint(b),dist=max(.01,gap(b,target))
-   u=(target.x-b.x)/dist;v=(target.z-b.z)/dist
-  }else{
-   const chaseRate=clamp((d-7.6-(b.id%4)*1.12)/5,-1,1),side=b.dir*(b.wind?.27:.81)
+  }else if(clear){
+   const chaseRate=clamp((d-holdDistance(this,b))/5,-1,.64),side=b.dir*(b.wind?skill.strafe:.81)
    u=(dx*chaseRate+dz*side)/d;v=(dz*chaseRate-dx*side)/d
   }
-  for(let i=-1;i<this.bots.length;i++){
+  if(clear&&d<8.5){
+   const push=max(0,(u*dx+v*dz)/d)+clamp((8.5-d)*.45)
+   u-=dx*push/d;v-=dz*push/d
+  }
+  for(let i=clear?-1:0;i<this.bots.length;i++){
    const a=i<0?p:this.bots[i]
    if(a===b||a.wait)continue
    const rx=b.x-a.x,rz=b.z-a.z,dist2=rx*rx+rz*rz
-   if(dist2>9)continue
+   if(dist2>14)continue
    const length=max(.001,sqrt(dist2))
    const approach=clamp(((a.vx-b.vx)*rx+(a.vz-b.vz)*rz)/length*.25)
-   const weight=max(0,(i<0?1.6:2.38)+.45*approach-length)
-   const repel=weight*weight*1.32/length
+   const weight=max(0,(i<0?1.6:3.12)+.45*approach-length)
+   const repel=weight*weight*.85/length
    u+=rx*repel;v+=rz*repel
   }
-  const speed=(2.12+.7*level+(b.stage==="peek"?.48:0))/max(1,hypot(u,v))
+  const speed=(skill.speed+(b.stage==="peek"?.4:0))/max(1,hypot(u,v))
   b.vx=chase(b.vx,u*speed,9,dt);b.vz=chase(b.vz,v*speed,9,dt)
   const ox=b.x,oz=b.z
   slideMove(b,b.vx*dt,b.vz*dt,.35)
@@ -855,7 +839,7 @@ class Match{
    b.strideX=chase(b.strideX,((b.x-ox)*dz-(b.z-oz)*dx)/(travel*d),15,dt)
    b.strideZ=chase(b.strideZ,((b.x-ox)*dx+(b.z-oz)*dz)/(travel*d),15,dt)
   }
-  if(d<13&&b.pace>.42&&before!==Math.floor(b.step/PI)&&this.time>this.lastStep){
+  if(b.pace>.42&&before!==Math.floor(b.step/PI)&&gap(p,b)<13&&this.time>this.lastStep){
    this.lastStep=this.time+.074;soundAt(this,'botStep',b.x,b.z,!clear)
   }
   if(this.mode==='warmup'||p.down||p.guard)return
@@ -863,7 +847,10 @@ class Match{
   if(b.wind){
    b.wind=max(0,b.wind-dt)
    if(!b.wind){
-    b.cool=1.65+this.random()*1.75-level*.25+[.50,.18,0][this.level]
+    if(!clear||!visibleFrom(b,goal)){breakContact(b);return}
+    // Assault has fewer targets on average. Speed up individual recovery
+    // while keeping the team-wide volley limit and the reaction window.
+    b.cool=(skill.cool+this.random()*skill.variance-ramp*.14)*(this.mode==='blitz'?skill.assaultPace:1)
     const chest=[b.x,1.32,b.z]
     b.ready=1;b.firePose=1
     const origin=botMuzzle(b),delta=sub(b.mark,origin),t=min(1,barrier(origin,delta))
@@ -871,21 +858,27 @@ class Match{
     const end=add(origin,mul(delta,t))
     this.fx.push({at:origin,end,c:0xff462a,life:.09})
     soundAt(this,'enemy',b.x,b.z,!clear)
-    if(clear&&t>=1&&visibleFrom(b,goal)&&hypot(goal[0]-end[0],goal[2]-end[2])<.75+level*.18&&abs(goal[1]-end[1])<.62){
-     p.hp=max(0,p.hp-([5,9,14][this.level]+3*(level-this.level)));p.hurt=.36;p.attacker=b.yaw;p.regen=3
+    if(t>=1&&hypot(goal[0]-end[0],goal[2]-end[2])<.84&&abs(goal[1]-end[1])<.62){
+     p.hp=max(0,p.hp-(skill.damage+Math.round(ramp*(17-skill.damage))));p.hurt=.36;p.attacker=b.yaw;p.regen=3
      this.emit('hurt')
      if(!p.hp){
       p.down=1.05;this.stats.deaths++;this.chain=0;this.release()
      }
     }
    }
-  }else if(clear&&b.cool<=0&&d<22&&b.stage!=='cover'&&
-   this.bots.filter(o=>o.wind>0).length<(this.level===0?1:this.survival&&this.level===2?3:2)&&visibleFrom(b,goal)){
-   b.wind=.44-level*.085+[.12,.055,0][this.level]
-   const lead=[.025,.065,.11][this.level]
-   // Lateral aim error is measured perpendicular to the line of fire.
-   // Competitive retains the original prediction and random stream.
-   const miss=this.level===2?0:(this.random()*2-1)*(this.level===0?1.63:1.22)*clamp(d/10,.76,1.52)
+  }else if(clear&&b.cool<=0&&d<24&&b.stage!=='cover'&&b.stage!=='hold'&&
+    this.time>=this.fireAt&&visibleFrom(b,goal)){
+   b.wind=skill.wind+this.random()*.07
+   // Stagger attacks and break up long volleys, even with ten active bots.
+   if(this.bots.length>1){
+    const pause=++this.volley%3===0?skill.rest:0
+    this.fireAt=this.time+max(skill.interval*(1-.12*ramp),b.wind+.33-skill.wind)+pause
+   }
+   const lead=skill.lead
+   // Keep the mean absolute error while leaving a small chance of
+   // wider misses even on a stationary target at short range.
+   const offset=this.random()*2-1
+   const miss=offset*(1+skill.tail*(2*offset*offset-1))*skill.error*clamp(d/11,.98,1.57)
    b.mark=add(goal,[p.vx*lead+miss*dz/d,0,p.vz*lead-miss*dx/d])
   }
  }
@@ -941,7 +934,10 @@ class Match{
      const best=spawns.slice().sort(([x,z],[u,v])=>min(...this.bots.map(b=>gap(b,{x:u,z:v})))-min(...this.bots.map(b=>gap(b,{x,z}))))[0]
      this.p={...player(),x:best[0],z:best[1],yaw:atan2(best[0],best[1]),guard:1.4}
      this.release()
-     for(const b of this.bots)b.wind=0
+     this.noise=this.report=null;this.fireAt=this.time;this.volley=0
+     for(const b of this.bots){
+      clearOrder(b);b.wind=0;b.sees=b.firstSweep=false;b.lastSeen=null;b.nextThink=0
+     }
     }
     return
    }
@@ -1083,7 +1079,6 @@ class Match{
    return
   }
   if(this.finished||!this.bots.length)return
-  if(this.time>=this.nextNav){navigation(p);this.nextNav=this.time+.2}
   const goal=eyePos(p)
   for(const b of this.bots)this.enemy(b,dt,goal)
   separateBots(this.bots)

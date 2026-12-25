@@ -14,10 +14,9 @@ Barlow Condensed by the Barlow Project Authors is distributed under the [SIL Ope
 [Karambit fade](https://sketchfab.com/3d-models/karambit-fade-b4ead4fae7e940489f62db71aac62c9e) by [Niilo Poutanen](https://sketchfab.com/niilo.poutanen) carries [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/) in its metadata. The original GLB is embedded byte-for-byte in the standalone file as consecutive Base64 chunks. The game positions the prop about the finger ring and lights it in the viewmodel pass. The Classic knife uses separate procedural geometry.
 
 
-### UZO and Tac Force assets
+### UZO
 
 - [Uzi — First Person Animations 2026 Remake](https://sketchfab.com/3d-models/uzi-first-person-animations-2026-remake-73266e9f1eb949b69a3ab11d8f636048) by [1Matzh](https://sketchfab.com/1Matzh), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Converted the rig to a compact skin palette, packed the textures, resampled the original tracks and adapted timing and camera framing.
-- [Tac Force Knife](https://sketchfab.com/3d-models/tac-force-knife-be1761445b7e440abbf78681025c7a80) by [Netraraj](https://sketchfab.com/Netraraj), [Sketchfab Standard](https://sketchfab.com/licenses) according to the supplied file. The folding knife is fitted to the index finger and uses the existing spin and slash tracks.
 
 
 ### Additional motion and geometry credits
