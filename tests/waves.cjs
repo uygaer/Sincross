@@ -3,11 +3,13 @@ require('./core.cjs')(()=>{
  let checked=0,smallest=Infinity
  for(const arena of [0,1,2])for(const difficulty of [1,2]){
   for(const seed of [92,2026,31,47]){
-   const m=new Match({...defaults,arena,difficulty},()=>{},rng(seed))
+   let gold=0
+   const m=new Match({...defaults,arena,difficulty},e=>{if(e==='waveClear')gold++},rng(seed))
    m.reset('survival',true)
    for(let k=0;k<30;k++)m.advance(.1)
    for(let wave=1;wave<=8;wave++){
     assert.equal(m.wave,wave)
+    assert.equal(gold,wave-1)
     assert.equal(m.bots.length,wave+1)
     const start=m.bots.map(b=>({x:b.x,z:b.z}))
     m.advance(1/60)
@@ -26,6 +28,7 @@ require('./core.cjs')(()=>{
     for(const b of m.bots)b.wait=.75
     m.p.hp=wave%2?41:94
     m.advance(.01)
+    assert.equal(gold,wave)
     if(wave===8){assert(m.finished&&m.cleared);break}
     const before=m.p.hp
     for(let i=0;i<22;i++)m.advance(.1)
@@ -35,5 +38,5 @@ require('./core.cjs')(()=>{
    }
   }
  }
- console.log('PASS',checked,'immediate starts, minimum movement',smallest.toFixed(3),'m in 147 ms, protected opening, +20 HP and cap')
+ console.log('PASS',checked,'immediate starts, minimum movement',smallest.toFixed(3),'m in 147 ms, protected opening, one cue per clear, +20 HP and cap')
 })

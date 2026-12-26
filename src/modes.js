@@ -119,17 +119,17 @@ function beginWave(m){
  m.p.guard=1.15
  if(m.wave>1){
   m.p.hp=min(100,m.p.hp+waveHeal)
-  m.emit('wave')
  }
 }
 function finish(m,won=false){
  m.finished=true;m.cleared=won;m.release()
 }
 function waveTick(m){
- if(m.p.hp<=0){finish(m);return}
+ if(m.p.hp<=0){m.eliminate();return}
  if(m.nextWave){
   if(m.time>=m.nextWave)beginWave(m)
  }else if(m.bots.every(b=>b.wait>0&&!b.pending)){
+  m.emit('waveClear')
   if(m.wave===waveCount)finish(m,true)
   else m.nextWave=m.time+2.3
  }

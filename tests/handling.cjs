@@ -1,7 +1,7 @@
 // Seeded in-game accuracy checks. Run with node tests/handling.cjs.
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
-const scripts=['geometry','arena','models','modes','tactics','simulation','controls']
+const scripts=['geometry','arena','models','modes','tactics','simulation','death','controls']
 const app=scripts.map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
 const {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,spinDuration}=new Function(app+
  '\nreturn {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,spinDuration}')()

@@ -2,7 +2,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const source=['geometry','arena','models','modes','tactics','simulation','controls'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
+const source=['geometry','arena','models','modes','tactics','simulation','death','controls'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
 const api=new Function(source+'\nreturn {Match,sprintSpeed,defaults,trace,rayBox,movement,cover,rng,capacity,roundTime,spawns,grid,inside,barrier,player,slideMove,gear,eyePos,cameraOf,remap,actionFor,factoryKeys}')()
 const {Match,sprintSpeed,defaults,trace,movement,cover,rng,capacity,spawns,inside,player,slideMove}=api
 const match=new Match({...defaults},()=>{},rng(22))

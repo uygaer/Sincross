@@ -2,7 +2,7 @@
 
 **A single-player FPS about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v0.13.4** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v0.13.4/Sincross-v0.13.4.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v0.13.5** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v0.13.5/Sincross-v0.13.5.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
@@ -78,10 +78,11 @@ With Node.js 24, run the following command from the repository root. No package 
 node tests/run.cjs
 ```
 
-The eight suites cover movement and combat, accuracy, mantling, multi-level traversal complete parkour runs, bot tactics and wave transitions. GitHub Actions runs the same command for pushes and pull requests.
+The nine suites cover movement and combat, accuracy, mantling, multi-level traversal complete parkour runs, bot tactics, wave transitions and the death camera. GitHub Actions runs the same command for pushes and pull requests.
 
 ## Repository scope
 
 The [source directory](src/) contains the language module and the gameplay modules used by the tests, including [bot tactics](src/tactics.js), [mode rules](src/modes.js) and [input mapping](src/controls.js). The [demo](docs/index.html) is a standalone export. Editing a module changes the tests that load it. The demo is built separately from the development project, which also contains the rendering pipeline, model exporters and original artwork.
 
 I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
+

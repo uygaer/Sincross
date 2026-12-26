@@ -85,7 +85,9 @@ const englishUI = Object.freeze({
   "Hassasiyet": "Sensitivity",
   "ADS çarpanı": "ADS Sensitivity Multiplier",
   "Yatay FOV": "Horizontal FOV",
-  "Ses (%)": "Volume (%)",
+  "Ana ses (%)": "Master Volume (%)",
+  "Ses efektleri (%)": "Sound Effects (%)",
+  "Ortam sesi (%)": "Ambience (%)",
   "Çözünürlük (%)": "Render Scale (%)",
 
   // Controls
@@ -170,7 +172,7 @@ const englishUI = Object.freeze({
   "DURAKLATILDI": "PAUSED",
   "PARKUR TAMAM": "COURSE COMPLETE",
   "ARENA TEMİZ": "ARENA CLEARED",
-  "ÖLDÜN": "YOU DIED",
+  "ÖLDÜN": "ELIMINATED",
   "ANTRENMAN BİTTİ": "DRILL COMPLETE",
   "SÜRE DOLDU": "TIME’S UP",
   "Önceki tur": "Last round",

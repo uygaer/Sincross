@@ -1,3 +1,29 @@
+# Sincross+ v0.13.5
+
+### Gameplay
+- Added a first-person death animation with a ground impact sound.
+- The arena remains active in the background after death in Survival mode.
+
+### Weapons & Animations
+- Adjusted the MP7A1 optic height.
+- Added a fire mode switching animation to the MP7A1.
+- Smoothed the transition at the end of the UZO inspect animation.
+- Added a sprint animation to the Showgun.
+- Enabled continuous firing while holding the trigger, timed to the Showgun's pump-action cycle.
+- Improved weapon ADS animations.
+
+### Audio
+- Added new footstep sounds.
+- Added weapon sound effects for reloading, empty triggers, drawing, holstering, and firing.
+- Fixed corrupted UZO audio files.
+- Removed legacy synthetic weapon animation sounds.
+
+### Performance & Stability
+- Optimized in-game menus.
+- Conducted simulation tests and implemented various performance improvements.
+
+---
+
 # Sincross+ v0.13.4
 
 Survival now opens by default. Choose Normal or Competitive in Survival and Assault. Bots use cover, flank and search your last known position after losing sight of you.
@@ -28,3 +54,4 @@ This update gives each arena a different way to approach an opponent.
 | Boztepe | Two staircases reach a viewing terrace at the cable car station. | The parapet offers cover, but the second staircase leaves a flank open. |
 
 The map selector marks the new crossings in gold. Both parkour laps keep their gate order, with 18 gates on Aretias, 19 on Mendirek and 20 on Boztepe.
+

@@ -12,14 +12,23 @@ const sgDuration=n=>sgStart+n*sgLoop+sgEnd
 const shellAt=i=>sgStart+i*sgLoop+sgSeat
 const pelletPower=(d,critical)=>Math.round((critical?gear[4].headDamage:gear[4].damage)*mix(1,.23,phase(d,7,28)))
 const butterflyDraw=.62,butterflyRate=1.8,butterflyDisplay=10.48/butterflyRate
+// Contacts in source-clip seconds, before the 1.8x inspect speedup.
+const butterflyContacts=[
+ [.53,'butterflyTurn'],[1.18,'butterflyTurn'],[1.8,'butterflyCatch'],
+ [6.92,'butterflyTurn'],[10.08,'butterflyCatch']
+]
 const gear=[
- {name:'MP7A1',max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
+ {name:'MP7A1',selectable:true,max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
  {name:'GX-9',singleOnly:true,max:12,load:92/60,empty:107/60,draw:.55,delay:.172,damage:56,headDamage:88},
  {name:'KARAMBITCH',max:0,load:0,draw:.365,delay:.388,damage:50,headDamage:80},
- {name:'UZO',max:32,load:uzoTactical,empty:uzoEmpty,draw:.94,delay:.075,damage:24,headDamage:60},
+ {name:'UZO',selectable:true,max:32,load:uzoTactical,empty:uzoEmpty,draw:1.09,delay:.075,damage:24,headDamage:60},
  {name:'SHOWGUN',max:7,load:sgDuration(1),empty:sgDuration(7),draw:15/24,delay:.56,damage:23,headDamage:32}
 ]
 const loadTime=p=>p.slot===4?p.shellDuration:!p.ammo?gear[p.slot].empty||gear[p.slot].load:gear[p.slot].load
+// Trim the static end of the 67-frame draw. Give the unfolding stock
+// more time than the return to the shoulder. Both accents use this clock.
+const uzoDrawFrame=t=>t*(48+13*t)
+const uzoRackAt=gear[3].draw*(sqrt(48*48+52*16.5)-48)/26-.13
 const drawTime=(slot,o)=>slot===2&&o.butterfly?butterflyDraw:gear[slot].draw
 const spinDuration=3.75,fallTime=.46
 const inspectTime=slot=>slot===3?6.6:slot===4?2.5:slot===2?spinDuration:2.8
@@ -34,7 +43,7 @@ const spinClock=remaining=>{
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,scale:100,difficulty:2,reticle:0,fps:true}
+const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:75,scale:100,difficulty:2,reticle:0,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -338,7 +347,7 @@ function climb(p,keys,dt,emit){
  p.ads*=exp(-dt*23);p.boost*=exp(-dt*10);p.pace*=exp(-dt*19)
  p.impact=p.land=p.jump=0
  if(prev<.275&&t>=.275)emit('grip')
- if(prev<.81&&t>=.81)emit('step')
+ if(prev<1&&t>=1)emit('land',0,.25)
  if(t===1){
   p.mantle=null;p.ground=true;p.climbOffset=0;p.coyote=.08;p.slideCD=.27
   const resume=keys.has('KeyW')?min(m.speed,low?2.2:3.45):0
@@ -514,14 +523,14 @@ class Match{
   this.duration=validDuration(this.options.duration)
   this.level=botLevel(this.options.difficulty);this.mode=mode
   this.skill=profileFor(this.level,mode,1)
-  this.time=0;this.finished=false;this.report=this.noise=null;this.fireAt=this.volley=0
+  this.time=0;this.finished=false;this.death=null;this.report=this.noise=null;this.fireAt=this.volley=0
   this.usedUnlimited=!!this.options.unlimited
   this.stats={score:0,bonus:0,kills:0,heads:0,shots:0,hits:0,deaths:0,chain:0,peak:0,centers:0,moving:0,movingHits:0,top:0,hops:0,jumps:0,vaults:0}
   this.p=player()
   this.aimRandom=rng(Math.floor(this.random()*4294967296))
   this.bots=[];this.changedCount=false
   this.trainingRandom=rng(mode==='reflex'?Math.floor(this.random()*4294967296):404+arenaId)
-  this.lastStep=0;this.damagePop=null
+  this.damagePop=null
   startRules(this)
   this.marks=[]
   this.chain=0;this.hit=0;this.kill=0;this.notice='';this.fx=[];this.release()
@@ -584,18 +593,20 @@ class Match{
    this.aim=true
    if(p.slot===2)this.inspect()
   }
-  if(code==='KeyB'&&gear[p.slot].max&&!gear[p.slot].singleOnly&&!p.reload&&!p.equip&&!p.stow&&!p.selector&&!p.fireCD&&!this.fire){
+  if(code==='KeyB'&&gear[p.slot].selectable&&!p.reload&&!p.equip&&!p.stow&&!p.selector&&!p.fireCD&&!this.fire){
    if(p.check&&p.slot!==3){p.priorCheck=p.check;p.interrupt=.102;p.priorShell=0}
    p.check=0;p.semiModes[p.slot]=p.semi=!p.semi
-   p.selector=p.slot===3?11/30:.135;this.emit('ready')
+   if(p.slot===0){p.rigShot=0;p.settle=25/30}
+   p.selector=p.slot===3?11/30:.135;this.emit('safety')
   }
   if(code==='KeyF'&&!p.stow&&!p.selector)this.inspect()
   if(['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(code))this.select(+code[5]-1)
  }
  inspect(){
   const p=this.p
+  if(this.finished||p.down)return
   if(p.slot!==2&&!p.equip&&!p.reload&&!p.check&&!p.fireCD&&!this.aim&&!this.fire){
-   p.check=inspectTime(p.slot);this.emit('inspect')
+   p.check=inspectTime(p.slot)
   }
   if(p.slot===2&&!p.equip&&!p.slash&&!p.spin){p.spin=this.options.butterfly?butterflyDisplay:spinDuration}
  }
@@ -610,7 +621,7 @@ class Match{
  }
  select(slot){
   const p=this.p
-  if(p.down||!gear[slot]||this.practice&&slot===2)return
+  if(this.finished||p.down||!gear[slot]||this.practice&&slot===2)return
   if(p.slot===3&&slot!==3&&p.nextSlot===-1&&!p.reload&&!p.equip&&!p.check&&!p.selector&&!p.mantle){
    p.nextSlot=slot;p.stow=.18;return
   }
@@ -618,7 +629,7 @@ class Match{
   p.nextSlot=-1
   if(p.slot===slot){if(slot===2)this.inspect();return}
   p.stored[p.slot]=p.ammo
-  p.pumpQueued=false;p.slot=slot;p.ammo=p.stored[slot];p.semi=gear[slot].singleOnly||p.semiModes[slot]
+  p.pumpQueued=false;p.slot=slot;p.ammo=p.stored[slot];p.semi=gear[slot].selectable?p.semiModes[slot]:!!gear[slot].singleOnly
   p.check=p.burstIndex=p.recoilSide=p.kickSide=p.heat=p.reload=p.kick=p.recoil=p.flash=p.spin=p.slash=p.buffer=0
   p.bfIdle=p.selector=p.uzoAim=p.uzoRun=p.uzoWalk=p.uzoCycle=0;p.uzoOut=0
   p.equip=drawTime(slot,this.options)
@@ -638,7 +649,7 @@ class Match{
   if(this.options.unlimited)return
   const p=this.p
   const item=gear[p.slot]
-  if(p.slot===1&&p.rigShot&&!p.ammo)return
+  if(p.slot===1&&p.fireCD&&!p.ammo)return
   if(!p.reload&&!p.equip&&!p.stow&&!p.selector&&p.ammo<item.max&&!p.down){
    if(p.slot===4){
     if(p.fireCD){p.pumpQueued=true;return}
@@ -658,7 +669,7 @@ class Match{
   }
  }
  shoot(){
-  if(this.countdown||this.p.reload)return
+  if(this.finished||this.p.down||this.countdown||this.p.reload)return
   const p=this.p,s=this.stats,o=eyePos(p),cam=cameraOf(p),dir=shotVector(p,cam,this.aimRandom)
   const item=gear[p.slot],blade=p.slot===2,sidearm=p.slot===1
   let {target:b,critical,distance,end,surface}=trace(o,dir,this.bots)
@@ -783,11 +794,22 @@ class Match{
   const p=this.p,skill=this.skill,ramp=this.survival?(this.wave-1)/7:0
   if(b.wait){
    b.fade=max(0,b.fade-dt)
-   if(!this.survival||b.pending){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
+   if(!this.death&&(!this.survival||b.pending)){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
    return
   }
   b.hit*=exp(-dt*16)
-  if(this.time>=b.nextThink)think(this,b,goal)
+  if(this.death){
+   // Survivors disperse instead of continuing to track the fallen player.
+   const now=this.death.start+this.death.age
+   if(now>=b.nextThink){
+    b.nextThink=now+.09
+    b.nextPoint=followRoute(b)
+    if(!b.nextPoint||now>b.expire){
+     clearOrder(b)
+     if(order(this,b,null,'patrol'))b.expire=now+7
+    }
+   }
+  }else if(this.time>=b.nextThink)think(this,b,goal)
   // Check occlusion more often only during an actual firing wind-up.
   // Losing sight cancels the shot. Reacquisition needs a fresh reaction.
   else if(b.wind&&this.time>=b.nextSight){
@@ -799,7 +821,13 @@ class Match{
   const dx=look?look.x-b.x:clear?goal[0]-b.x:sin(b.yaw)
   const dz=look?look.z-b.z:clear?goal[2]-b.z:cos(b.yaw)
   const d=max(.001,hypot(dx,dz))
-  if(d>.01)b.yaw=atan2(dx,dz)
+  if(d>.01){
+   const target=atan2(dx,dz)
+   if(this.death){
+    const turn=target-b.yaw
+    b.yaw+=atan2(sin(turn),cos(turn))*(1-exp(-dt*9))
+   }else b.yaw=target
+  }
   b.firePose*=exp(-dt*15)
   b.ready=chase(b.ready||0,b.wind||b.firePose>.13?1:0,b.wind?28:8,dt)
   b.tilt=chase(b.tilt,b.stage==='peek'?clamp((b.pocket.show.x-b.pocket.hide.x)*cos(b.yaw)-(b.pocket.show.z-b.pocket.hide.z)*sin(b.yaw),-1,1):0,14,dt)
@@ -828,20 +856,27 @@ class Match{
    const repel=weight*weight*.85/length
    u+=rx*repel;v+=rz*repel
   }
+  if(this.death&&this.death.end[1]<1.9){
+   // Step around the fallen camera while following the same patrol route.
+   const head=this.death.end,x=b.x-head[0],z=b.z-head[2],r=hypot(x,z)
+   if(r<1.65){
+    const weight=clamp((1.65-r)/.95)/max(.001,r)
+    const side=x*v-z*u>0?1:-1
+    u+=(x*1.42-z*side*.74)*weight
+    v+=(z*1.42+x*side*.74)*weight
+   }
+  }
   const speed=(skill.speed+(b.stage==="peek"?.4:0))/max(1,hypot(u,v))
   b.vx=chase(b.vx,u*speed,9,dt);b.vz=chase(b.vz,v*speed,9,dt)
   const ox=b.x,oz=b.z
   slideMove(b,b.vx*dt,b.vz*dt,.35)
   const travel=hypot(b.x-ox,b.z-oz)
-  const before=Math.floor(b.step/PI)
   b.step+=travel*3.82;b.pace=chase(b.pace,min(1,travel/(dt*2.2)),24,dt)
   if(travel>.0001){
    b.strideX=chase(b.strideX,((b.x-ox)*dz-(b.z-oz)*dx)/(travel*d),15,dt)
    b.strideZ=chase(b.strideZ,((b.x-ox)*dx+(b.z-oz)*dz)/(travel*d),15,dt)
   }
-  if(b.pace>.42&&before!==Math.floor(b.step/PI)&&gap(p,b)<13&&this.time>this.lastStep){
-   this.lastStep=this.time+.074;soundAt(this,'botStep',b.x,b.z,!clear)
-  }
+
   if(this.mode==='warmup'||p.down||p.guard)return
   b.cool-=dt
   if(b.wind){
@@ -862,7 +897,7 @@ class Match{
      p.hp=max(0,p.hp-(skill.damage+Math.round(ramp*(17-skill.damage))));p.hurt=.36;p.attacker=b.yaw;p.regen=3
      this.emit('hurt')
      if(!p.hp){
-      p.down=1.05;this.stats.deaths++;this.chain=0;this.release()
+      this.eliminate()
      }
     }
    }
@@ -882,11 +917,62 @@ class Match{
    b.mark=add(goal,[p.vx*lead+miss*dz/d,0,p.vz*lead-miss*dx/d])
   }
  }
+ eliminate(){
+  const p=this.p
+  if(this.death||this.finished)return
+  p.hp=0
+  p.down=respawnDelay
+  this.death=beginFall(p,this.time)
+  this.stats.deaths++
+  this.chain=0
+  this.release()
+  this.report=this.noise=null
+  for(const b of this.bots){
+   clearOrder(b)
+   b.sees=b.firstSweep=false
+   b.wind=0;b.lastSeen=b.mark=null
+   b.nextThink=this.time+.027*b.id
+  }
+  if(this.survival)this.finished=true
+ }
+ ageEffects(dt){
+   for(const fx of this.fx){
+    fx.life-=dt
+    if(fx.v){fx.v[1]-=dt*11;fx.at=add(fx.at,mul(fx.v,dt))}
+   }
+   if(this.fx.length){
+    let kept=0
+    for(const e of this.fx)if(e.life>0)this.fx[kept++]=e
+    this.fx.length=kept
+   }
+ }
+ advanceFall(dt){
+  const fall=this.death
+  const prev=fall.age
+  fall.age+=dt
+  if(prev<fall.hit&&fall.age>=fall.hit)this.emit('bodyFall')
+  if(prev<fall.duration)fall.cam=fallCamera(fall)
+  this.p.hurt=max(0,this.p.hurt-dt)
+  this.p.flash=max(0,this.p.flash-dt)
+  for(const b of this.bots)this.enemy(b,dt,null)
+  separateBots(this.bots)
+ }
  // Aim already uses the newest mouse delta. Only movement integrates the
  // turn over this frame, sampling the midpoint of each physics interval.
  advance(elapsed){
   const duration=min(.15,elapsed)
   if(!(duration>0))return
+  if(this.finished){
+   if(this.death){
+    // A separate scene clock keeps the final score and record immutable.
+    const steps=Math.ceil(duration*60)
+    for(let i=0;i<steps;i++){
+     this.ageEffects(duration/steps)
+     this.advanceFall(duration/steps)
+    }
+   }
+   return
+  }
   // Use unpaused real time for the countdown. Split the boundary step so
   // only its live fraction advances bots, match time and scoring.
   let pre=0
@@ -917,20 +1003,14 @@ class Match{
    this.time+=dt
    if(this.mode==='blitz'&&this.time+1e-9>=this.duration){this.time=this.duration;this.finished=true;this.release();return}
    for(const k of ['hit','kill','chain'])this[k]=max(0,this[k]-dt)
-   for(const fx of this.fx){
-    fx.life-=dt
-    if(fx.v){fx.v[1]-=dt*11;fx.at=add(fx.at,mul(fx.v,dt))}
-   }
-   if(this.fx.length){
-    let kept=0
-    for(const e of this.fx)if(e.life>0)this.fx[kept++]=e
-    this.fx.length=kept
-   }
+   this.ageEffects(dt)
    if(this.practice)trialTick(this)
    if(this.finished)return
    if(p.down){
+    if(this.death)this.advanceFall(dt)
     p.down=max(0,p.down-dt)
     if(!p.down){
+     this.death=null
      const best=spawns.slice().sort(([x,z],[u,v])=>min(...this.bots.map(b=>gap(b,{x:u,z:v})))-min(...this.bots.map(b=>gap(b,{x,z}))))[0]
      this.p={...player(),x:best[0],z:best[1],yaw:atan2(best[0],best[1]),guard:1.4}
      this.release()
@@ -963,7 +1043,7 @@ class Match{
   if(!intro&&wasClimbing&&!p.mantle)this.stats.vaults++
   if(!wasClimbing){
    if(!intro&&p.vy>0&&up<=0&&!p.ground)this.stats.jumps++
-   if(!grounded&&p.ground&&up< -3.5)this.emit(p.y>0?'metal':'land')
+   if(!grounded&&(p.ground||p.touchdown)&&up< -3.5)this.emit('land',0,clamp(-up/10))
   }
   if(!intro){
    this.stats.top=max(this.stats.top,hypot(p.vx,p.vz))
@@ -988,17 +1068,21 @@ class Match{
    }
   }
   p.kickSide*=exp(-dt*26)
-  // Trigger the swish on release, so cancelling early cannot leave
-  // a scheduled sound after a weapon switch.
   if(p.slot===2&&this.options.butterfly)p.bfIdle+=max(0,dt-p.equip)
-  const spinRate=this.options.butterfly?butterflyRate:1
-  const spinTime=this.options.butterfly?butterflyDisplay:spinDuration
-  if(p.spin>(spinTime-.385/spinRate)&&p.spin-dt<=(spinTime-.385/spinRate))this.emit('flip')
-  if(p.spin>(spinTime-1.155/spinRate)&&p.spin-dt<=(spinTime-1.155/spinRate))this.emit('ringCatch')
   if(p.slot===3){
    const active=this.aim&&!p.equip&&!p.reload&&!p.selector&&!p.stow&&!p.mantle
    p.uzoOut=chase(p.uzoOut,active?0:1,24,dt)
    p.uzoAim=clamp(p.uzoAim+dt*(active?4.7:-5.7))
+   // The recording peaks 130 and 290 ms in, at frames 16.5 and 25.
+   const drawAge=item.draw-p.equip
+   if(p.equip&&drawAge<uzoRackAt&&drawAge+dt>=uzoRackAt)this.emit('uzoRack')
+   // Magazine leaves and returns to the grip on inspect frames 90 and 130.
+   if(p.check){
+    const frameTime=inspectTime(3)/168
+    const detach=78*frameTime,seat=38*frameTime+.02
+    if(p.check>detach&&p.check-dt<=detach)this.emit('releaseCell')
+    if(p.check>seat&&p.check-dt<=seat)this.emit('insert')
+   }
    p.uzoCycle+=dt
    
    const free=!this.fire&&!p.fireCD&&!p.mantle&&!this.aim&&!p.stow&&!p.equip&&!p.reload&&!p.selector&&!p.check
@@ -1006,9 +1090,9 @@ class Match{
    p.uzoWalk=chase(p.uzoWalk,free?p.pace:0,11,dt)
   }
   if(p.slot!==3){
-   const free=!p.check&&!p.reload&&!p.equip&&!p.rigShot&&!this.aim&&!this.fire
+   const free=!p.check&&!p.reload&&!p.equip&&!p.rigShot&&!p.settle&&!this.aim&&!this.fire
    p.rigWalk=chase(p.rigWalk,free?p.pace:0,14,dt)
-   if(p.slot===0){
+   if(p.slot===0||p.slot===4){
     // Do not carry a sprint into a slide or a hop. The faster return
     // during an action affects presentation only, never the fire clock.
     const moving=free&&p.ground&&!p.slide&&!p.mantle&&this.keys.has('ShiftLeft')
@@ -1018,17 +1102,23 @@ class Match{
    }else p.rigRun=chase(p.rigRun,free?p.pace*p.boost:0,free?10:28,dt)
    p.settle=max(0,p.settle-dt)
    p.interrupt=max(0,p.interrupt-dt)
-   // Only MP7 has a loaded settle. GX-9 after holds the slide open.
-   if(p.slot===0&&p.rigShot>0&&p.rigShot<=dt&&!p.lastShot)p.settle=25/30
+   // Clock mechanical sounds from the sampled action. A switch or
+   // interrupted action discards any contacts that have not happened yet.
+   if(p.slot===4){
+    const contact=p.equip?item.draw-.10:item.delay-.17
+    const remaining=p.equip||p.rigShot
+    if(remaining>contact&&remaining-dt<=contact)this.emit('pumpCycle')
+   }
+   if(p.slot===1&&p.rigShot>.55-.057&&p.rigShot-dt<=.55-.057)
+    this.emit(p.lastShot?'slideBack':'slideCycle')
    p.rigShot=max(0,p.rigShot-dt)
   }
-  const catchPoint=drawTime(p.slot,this.options)*(p.slot===2?.31:.282)
-  if(p.equip>catchPoint&&p.equip-dt<=catchPoint)this.emit(p.slot===2?'ringCatch':'ready')
   p.swayX*=exp(-dt*13);p.swayY*=exp(-dt*13)
   if(intro){
    p.equip=max(0,p.equip-dt)
    return
   }
+  const spinBefore=p.spin
   const carry=item.max&&p.fireCD>0&&this.fire&&!p.semi?max(0,dt-p.fireCD):0
   for(const k of ['stow','selector','check','flash','hurt','fireCD','guard','regen','equip','slash','spin','buffer'])p[k]=max(0,p[k]-dt)
   if(item.max&&p.fireCD<1e-8)p.fireCD=0
@@ -1045,6 +1135,9 @@ class Match{
    if(!(trigger&&p.ammo&&(!this.practice||this.target))){
     p.reload=p.reload<=dt+1e-9?0:p.reload-dt
     const elapsed=p.shellDuration-p.reload
+    // Feed starts before the latch, 214 ms into the recording.
+    const feed=shellAt(p.shellIndex)-.214
+    if(p.shellIndex<p.shellCount&&elapsed+1e-9>=feed&&elapsed-dt+1e-9<feed)this.emit('shellFeed')
     if(p.shellIndex<p.shellCount&&elapsed+1e-9>=shellAt(p.shellIndex)){
      p.shellIndex++;p.ammo++;this.emit('insert')
     }
@@ -1058,18 +1151,26 @@ class Match{
    const load=loadTime(p),uzo=p.slot===3
    const rate=uzo&&!p.ammo?uzoEmptyRate:p.slot===0?mpReloadRate:1
    const release=uzo?load-.21/rate:load-(p.slot===1?.23:p.ammo?.32:.24)/rate
-   const seat=uzo?load-(p.ammo?uzoSeat:1.36)/rate:load-(p.slot===1?.73:p.ammo?1.46:1.1)/rate
+   const seat=uzo?load-(p.ammo?uzoSeat:1.36)/rate+.02:load-(p.slot===1?.69:p.ammo?1.46:1.1)/rate
    if(p.reload>release&&p.reload-dt<=release)this.emit('releaseCell')
    if(p.reload>seat+1e-9&&p.reload-dt<=seat+1e-9)this.emit('insert')
-   const bolt=uzo?load-uzoBolt/rate:p.slot===0?load-(163/60-.64)/rate:.64/rate
+   const pull=load-(65/30)/rate
+   if(uzo&&!p.ammo&&p.reload>pull&&p.reload-dt<=pull)this.emit('smgPull')
+   const bolt=uzo?load-uzoBolt/rate:p.slot===0?load-(163/60-.64)/rate:load-1.095
    if(!p.ammo&&p.reload>bolt+1e-9&&p.reload-dt<=bolt+1e-9)this.emit('ready')
    p.reload=p.reload<=dt+1e-9?0:p.reload-dt
    if(!p.reload)p.ammo=item.max
   }
-  if(!p.mantle&&item.max&&!p.ammo&&!p.fireCD&&!(p.slot===1&&p.rigShot))this.reload()
+  if(!p.mantle&&item.max&&!p.ammo&&!p.fireCD)this.reload()
   if(!p.mantle&&!p.stow&&!p.selector&&trigger&&!p.fireCD&&!p.equip&&(p.ammo||!item.max)&&!p.reload){
    this.shoot()
    if(p.fireCD){p.fireCD-=carry;if(p.slot===4)p.rigShot=p.fireCD}
+  }
+  if(p.slot===2&&this.options.butterfly&&p.spin&&!p.mantle){
+   for(const [at,cue] of butterflyContacts){
+    const remaining=butterflyDisplay-at/butterflyRate
+    if(spinBefore>remaining&&p.spin<=remaining)this.emit(cue)
+   }
   }
   if(!p.stow&&p.nextSlot>=0)this.select(p.nextSlot)
   this.tap=false
@@ -1082,6 +1183,6 @@ class Match{
   const goal=eyePos(p)
   for(const b of this.bots)this.enemy(b,dt,goal)
   separateBots(this.bots)
-  if(this.survival&&p.hp<=0)finish(this)
+  if(this.survival&&p.hp<=0&&!this.death)this.eliminate()
  }
 }
