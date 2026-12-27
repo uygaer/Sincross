@@ -1,3 +1,22 @@
+# Sincross+ v0.14.2
+
+### Visuals
+- Added motion blur responsive to camera and bot movement.
+- Added an optional motion blur toggle in General Settings.
+
+### Weapons & Animations
+- Improved the consistency of MP7A1 and GX-9 animations.
+- Retested animation timing.
+
+### Gameplay
+- Fixed intermittent clipping around arena corners.
+
+### Audio
+- Updated UZO audio.
+- Optimized Showgun audio and reduced reverb.
+
+---
+
 # Sincross+ v0.14.1
 
 ### Weapons & Animations

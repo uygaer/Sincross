@@ -34,6 +34,8 @@ const englishUI = Object.freeze({
   "TUŞ ATAMALARI": "KEY BINDINGS",
   "NİŞANGAH": "CROSSHAIR",
   "SKİNLER": "SKINS",
+  "Hareket bulanıklığı": "Motion Blur",
+  "Bulanıklık miktarı": "Blur Amount",
   "Otomatik tam ekran": "Automatic Fullscreen",
   "Nasıl oynanır": "How to Play",
   "Bot sayısını azalt": "Decrease bot count",
@@ -344,6 +346,7 @@ function applyLanguage(next,persist=true){
    row.querySelector('input').setAttribute('aria-label',uiText(source))
    number.setAttribute('aria-label',copy.value(uiText(source)))
   }
+  refreshBlur()
   refreshWheel()
   if(!$('layout').hidden)renderKeys()
   if(!$('sight').hidden)previewSight()

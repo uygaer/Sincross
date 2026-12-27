@@ -51,7 +51,7 @@ const spinClock=remaining=>{
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,scale:100,difficulty:2,reticle:0,fps:true}
+const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:0,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
