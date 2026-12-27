@@ -1,7 +1,7 @@
 // The camera starts at the actual eye, including recoil, lean and vault tilt.
 // Solve the head's reach once. Lighting, navigation and the world geometry
 // all continue to use the same map while the match result stays fixed.
-const respawnDelay=1.05
+const respawnDelay=3
 const headClearance=.115
 function supportBelow(eye){
  const point={x:eye[0],z:eye[2]}

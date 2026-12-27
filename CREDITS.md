@@ -28,7 +28,7 @@ The following GLB metadata identifies [CC BY 4.0](https://creativecommons.org/li
 
 ## Movement audio
 
-- Walking on Concrete Ver. 2 by freeeverythingxx (268513). Ten trimmed, level-matched footfalls.
+- Walking on Concrete Ver. 2 by freeeverythingxx (268513). Six selected, cleaned and level-matched footfalls.
 - Paper Slide Short by oxidvideos (478835). Trimmed and filtered for sliding.
 
 ## Additional sound recordings
@@ -59,8 +59,14 @@ User-supplied excerpts, edited for isolation, timing and level.
 
 - `butterfly_balisong_sound_effect.wav` (inspection)
 - `Draw_sounds_or_grenade_equip–_Weapon_Sound_Effects.wav` (GX-9 and MP7A1 draw)
-- `SMG_-_Sound_Effect_(Roblox).wav` (UZO shot)
 - `Suppressed_Weapon_Sound[cut_10sec].mp3` (MP7A1 shot)
 - `Hunting_Rifle_Reload_Mix_(Fortnite_Sound)_–_Weapon_Sound_Effect.wav` (MP7A1 magazine and bolt)
+- `SMG_-_Sound_Effect_(Roblox).wav` (UZO single shot, edited for 75 ms spacing)
+
+## Version 0.14.1 recordings
+
+- `pistol-sound-effect.wav` (GX-9 report and decay)
+- `Shotgun_sound_effect_pack.wav` (Showgun report after 10 s)
+- `Pistol_ADS⧸Aim_Out_(Fortnite_Sound)_–_Weapon_Sound_Effect.wav` (aim transitions)
 
 Source names identify the supplied files. They do not establish redistribution rights.

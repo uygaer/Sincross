@@ -174,7 +174,7 @@ function player(){
  return {x:0,y:0,z:11,yaw:0,pitch:-.023,vx:0,vy:0,vz:0,hp:100,ammo:capacity,
   rigShot:0,settle:0,interrupt:0,priorCheck:0,priorShell:0,pumpQueued:false,lastShot:false,rigWalk:0,rigRun:0,shellCount:1,shellIndex:0,shellDuration:gear[4].load,burstIndex:0,kickSide:0,recoilSide:0,landing:0,braked:0,hops:0,check:0,slot:0,stored:gear.map(g=>g.max),semi:false,semiModes:[false,true,false,false,false],selector:0,stow:0,nextSlot:-1,bfIdle:0,uzoAim:0,uzoOut:0,uzoCycle:0,uzoRun:0,uzoWalk:0,equip:0,slash:0,cutFrom:0,spin:0,peek:0,peekSpeed:0,mantle:null,launchSpeed:0,launchY:0,brushX:0,brushZ:0,climbOffset:0,latched:0,buffer:0,
   stride:0,pace:0,crouch:0,slide:0,slideCD:0,jump:0,ground:true,coyote:.08,
-  ads:0,kick:0,recoil:0,lean:0,flash:0,land:0,impact:0,instability:0,heat:0,swayX:0,swayY:0,reload:0,fireCD:0,
+  ads:0,aimCue:false,kick:0,recoil:0,lean:0,flash:0,land:0,impact:0,instability:0,heat:0,swayX:0,swayY:0,reload:0,fireCD:0,
   hurt:0,attacker:0,down:0,guard:0,regen:0,boost:0}
 }
 // Translate the camera along the local right vector. Sweep against padded cover
@@ -556,7 +556,7 @@ class Match{
    this.bots.push(b)
   }
  }
- release(){this.frameTurn=0;this.aim=false;this.fire=false;this.tap=false;this.keys.clear();this.p.latched=0;this.p.buffer=0;this.p.jump=0}
+ release(){this.frameTurn=0;this.aim=false;this.fire=false;this.tap=false;this.keys.clear();this.p.aimCue=false;this.p.latched=0;this.p.buffer=0;this.p.jump=0}
  queueJump(){
   if(!this.p.down&&!this.p.mantle&&!this.finished)this.p.jump=jumpWindow
  }
@@ -640,6 +640,7 @@ class Match{
   p.pumpQueued=false;p.slot=slot;p.ammo=p.stored[slot];p.semi=gear[slot].selectable?p.semiModes[slot]:!!gear[slot].singleOnly
   p.check=p.burstIndex=p.recoilSide=p.kickSide=p.heat=p.reload=p.kick=p.recoil=p.flash=p.spin=p.slash=p.buffer=0
   p.bfIdle=p.selector=p.uzoAim=p.uzoRun=p.uzoWalk=p.uzoCycle=0;p.uzoOut=0
+  p.aimCue=false
   p.equip=drawTime(slot,this.options)
   p.settle=p.interrupt=p.rigShot=p.rigWalk=p.rigRun=0;p.lastShot=false
   p.fireCD=0;this.tap=false
@@ -1039,6 +1040,7 @@ class Match{
     grab(p,ledge)
    }
   }
+  const aiming=this.aim&&p.slot!==2&&!p.selector&&!p.stow&&p.equip<.08
   const grounded=p.ground,up=p.vy,wasClimbing=p.mantle
   if(p.mantle){
    if(this.race&&!p.mantle.t)p.mantle.duration*=.69
@@ -1047,7 +1049,15 @@ class Match{
     const speed=this.keys.has('ShiftLeft')?7.45:5.1
     p.vx=-sin(p.yaw)*speed;p.vz=-cos(p.yaw)*speed
    }
-  }else movement(p,this.keys,this.aim&&p.slot!==2&&!p.selector&&!p.stow&&p.equip<.08,dt,heading)
+  }else movement(p,this.keys,aiming,dt,heading)
+  // Trigger only on a visible transition. Suppress stale exit sounds after
+  // a weapon change, pause or vault, and ignore input during the countdown.
+  if(intro||wasClimbing||p.slot===2||p.stow)p.aimCue=false
+  else if(aiming&&!p.reload){
+   if(!p.aimCue&&p.ads>=.2){p.aimCue=true;this.emit('aimIn')}
+  }else if(p.aimCue&&p.ads<.58){
+   p.aimCue=false;this.emit('aimOut')
+  }
   if(!intro&&wasClimbing&&!p.mantle)this.stats.vaults++
   if(!wasClimbing){
    if(!intro&&p.vy>0&&up<=0&&!p.ground)this.stats.jumps++

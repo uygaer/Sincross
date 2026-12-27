@@ -1,3 +1,24 @@
+# Sincross+ v0.14.1
+
+### Weapons & Animations
+- Retimed the MP7A1 draw animation and improved its sound effects.
+- Fixed an animation glitch affecting the Butterfly Knife.
+
+### Audio
+- Upgraded audio sample rates from 24 kHz to 44.1/48 kHz for improved sound quality.
+- Updated the GX-9 firing sound.
+- Added new ADS enter and exit sound effects.
+- Updated Showgun sound effects.
+- Adjusted and reduced footstep volume.
+- Implemented various audio optimizations.
+
+### Gameplay
+- Matched the ADS reticle dot color to the selected crosshair color.
+- Increased the respawn delay in Assault mode to 3 seconds.
+- Increased the low-health heartbeat threshold to 20 HP and its volume by 15%.
+
+---
+
 # Sincross+ v0.14.0
 
 ### Weapons & Animations
