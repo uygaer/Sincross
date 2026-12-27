@@ -13,7 +13,7 @@
 
 ## Play
 
-Download the HTML build and open it in a desktop browser with WebGL 2. If you downloaded the repository, extract it first and open `docs/index.html`. The file includes all runtime assets. In GitHub's file viewer, use **Download raw file** to get the HTML.
+Download the HTML build from the latest release and open it in a desktop browser with WebGL 2. The file includes all runtime assets. The [download page](docs/index.html) links to the latest release.
 
 **Language** · Turkish is the default. Select **EN** in the main menu to switch to English or **TR** to switch back. You can also use **Settings → General → Language** while paused. The change takes effect immediately. Your browser remembers your choice when local storage is available.
 
@@ -82,7 +82,7 @@ The nine suites cover movement and combat, accuracy, mantling, multi-level trave
 
 ## Repository scope
 
-The [source directory](src/) contains the language module and the gameplay modules used by the tests, including [bot tactics](src/tactics.js), [mode rules](src/modes.js) and [input mapping](src/controls.js). The [demo](docs/index.html) is a standalone export. Editing a module changes the tests that load it. The demo is built separately from the development project, which also contains the rendering pipeline, model exporters and original artwork.
+The [source directory](src/) contains the language module and the gameplay modules used by the tests, including [bot tactics](src/tactics.js), [mode rules](src/modes.js) and [input mapping](src/controls.js). The playable [release HTML](https://github.com/uygaer/Sincross/releases/latest) is a standalone export. Editing a module changes the tests that load it. The demo is built separately from the development project, which also contains the rendering pipeline, model exporters and original artwork.
 
 I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
 
