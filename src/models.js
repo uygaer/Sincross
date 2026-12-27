@@ -90,6 +90,22 @@ const dummyPalm=cached(g=>{
  oval(g,I,O,.052,.071,.061,plate,10)
  for(let j=0;j<4;j++)g.box(I,0,.035-j*.021,.039,.072,.018,.043,joint,.006)
 })
+// Lobby gloves are posed relative to the pistol grip. The support hand
+// wraps across the knuckles, below the trigger guard.
+const lobbyGloves=cached(g=>{
+ for(const s of [-1,1]){
+  const z=s>0?-.045:-.088
+  oval(g,I,[s*.043,-.131,z],.048,.067,.062,plate,12)
+  g.box(I,s*.072,-.128,z,.04,.081,.072,joint,.012,2)
+ }
+ for(let i=0;i<3;i++){
+  const y=-.119-.022*i,z=-.139+.009*i
+  g.box(I,-.042,y,z,.079,.020,.038,plate,.006,2)
+  g.box(I,.012,y,z-.006,.053,.020,.028,steel,.006,2)
+ }
+ g.bar(I,[-.073,-.109,-.082],[-.062,-.081,-.167],.03,.026,steel,.006,2)
+ g.bar(I,[.065,-.096,-.032],[.048,-.085,-.128],.026,.024,plate,.005,2)
+})
 const ball=cached(g=>oval(g,I,O,.072,.072,.072,joint,10))
 const shoulder=cached(g=>{
  oval(g,I,O,.084,.092,.085,ceramic,12)
@@ -185,6 +201,13 @@ function botTorso(f,step,pace,hit,hero,b){
  torso[3]=add(torso[3],sub(vec(f,[0,1,0]),torso[1]))
  return torso
 }
+// A two-handed hold in the lobby only. Arms follow the pistol and
+// the head remains independent so cursor tracking never steers the muzzle.
+function lobbyAim(torso,hero){
+ const breath=hero.breath||0,drift=hero.drift||0
+ return frame(torso,[.012+.004*drift,1.478+.008*breath,.515+.004*breath],
+  PI-.131+.009*drift,-.019+.007*breath,-.022)
+}
 function runner(g,f,step,pace,hit,hero=false,b=null){
  const side=b?.strideX||0,forward=b?.strideZ||0
  const firing=b?.firePose||0,aim=b?.wind?1:0
@@ -192,13 +215,15 @@ function runner(g,f,step,pace,hit,hero=false,b=null){
  const lean=b?.collapse===1?-1:b?.collapse===2?1:0
  const sway=sin(step)*pace
  const torso=botTorso(f,step,pace,hit,hero,b)
- const gun=b&&!hero?botWeapon(torso,b):null
+ if(hero)torso[3][1]+=.004*(hero.breath||0)
+ const gun=hero?lobbyAim(torso,hero):b?botWeapon(torso,b):null
  if(gun){
   g.part(gun,robotGrip)
+  if(hero)g.part(gun,lobbyGloves)
   g.part(frame(gun,[0,0,.037*firing]),robotSlide)
  }
  g.part(torso,body)
- g.part(frame(torso,[0,1.699,.041],hero?.46+(hero.yaw||0):.067*sway,hero?(hero.pitch||0):-.16*hit-.035*firing+.34*fall+.09*lean*fall),helmet)
+ g.part(frame(torso,[0,1.699,.041],hero?.345+(hero.yaw||0):.067*sway,hero?.076+(hero.pitch||0):-.16*hit-.035*firing+.34*fall+.09*lean*fall),helmet)
  for(const s of [-1,1]){
   const phase=sin(step)*s*pace,lift=max(0,cos(step)*s*pace)
   const hip=pos(torso,[s*.104,.822,0])
@@ -208,19 +233,20 @@ function runner(g,f,step,pace,hit,hero=false,b=null){
   g.part(frame(f,knee),ball)
   g.part(frame(f,sub(foot,[0,.112,0]),s*.16+.14*side*pace,-lift*.32),boot)
   const arm=[s*.242,1.356,0],elbow=[s*(.292+.074*fall),1.066+.049*aim-(.13+.084*s*lean)*fall,.048-.092*phase-.05*firing]
-  const hand=hero?[s*.157,.938,.255]:[s*(.159+.21*fall),1.233+.046*phase+.078*aim-(.43+.11*s*lean)*fall,.298-.068*phase-.071*firing]
+  const hand=[s*(.159+.21*fall),1.233+.046*phase+.078*aim-(.43+.11*s*lean)*fall,.298-.068*phase-.071*firing]
   g.part(frame(torso,arm,s*.54),shoulder)
   if(gun){
    const palm=frame(gun,[-s*.047,s<0?-.122:-.134,s<0?-.039:-.102],s*.24,-.18)
-   const bend=pos(torso,[s*(.271+.04*fall),1.025+.112*(b.ready||0)-.075*fall,.19+.04*s-.02*firing])
+   const bend=hero?pos(torso,[s*.298,1.178+.027*s+.005*(hero.breath||0),.263-.054*s]):
+    pos(torso,[s*(.271+.04*fall),1.025+.112*(b.ready||0)-.075*fall,.19+.04*s-.02*firing])
    segment(g,I,pos(torso,arm),bend,.88)
    segment(g,I,bend,palm[3],.79)
    g.part(frame(I,bend),ball)
-   g.part(palm,dummyPalm)
+   if(!hero)g.part(palm,dummyPalm)
   }else{
    segment(g,torso,arm,elbow,.88);segment(g,torso,elbow,hand,.79)
    g.part(frame(torso,elbow),ball)
-   g.part(frame(torso,hand,s*.17,hero?.18:-.15),dummyPalm)
+   g.part(frame(torso,hand,s*.17,-.15),dummyPalm)
   }
  }
 }

@@ -141,7 +141,7 @@ function returnToGate(m){
  Object.assign(p,player(),{slot:2,ammo:0,x:a.x,y:a.y,z:a.z,yaw:atan2(a.x-b.x,a.z-b.z)})
  m.fire=m.tap=m.aim=false;m.launched=0
  m.gateFlash=0;m.flowUntil=0;m.flow=0;m.recalls++
- m.notice='KAPIYA DÖNDÜN';m.kill=.55
+ m.notice='HALKAYA DÖNDÜN';m.kill=.55
 }
 function runTick(m){
  const p=m.p

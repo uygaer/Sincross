@@ -11,11 +11,19 @@ const sgStart=15/24/1.6,sgLoop=17/24/1.7,sgSeat=8/24/1.7,sgEnd=17/24/1.6
 const sgDuration=n=>sgStart+n*sgLoop+sgEnd
 const shellAt=i=>sgStart+i*sgLoop+sgSeat
 const pelletPower=(d,critical)=>Math.round((critical?gear[4].headDamage:gear[4].damage)*mix(1,.23,phase(d,7,28)))
-const butterflyDraw=.62,butterflyRate=1.8,butterflyDisplay=10.48/butterflyRate
-// Contacts in source-clip seconds, before the 1.8x inspect speedup.
+const butterflyDraw=.62,butterflyRate=1.8,butterflyDisplay=7.79
+// The last spin is faster in the source. Ease to its native frame rate
+// before the turns, then play the authored open catch into the idle grip.
+function butterflyTime(t){
+ const u=clamp(t-4.8,0,.6)
+ return 9.44+min(t,4.8)*butterflyRate+u*(butterflyRate-2*u/3)+max(0,t-5.4)
+}
+// Seconds on the same display clock, including the small attack lead-ins.
+// Keep the quiet holds between the two groups of flips.
 const butterflyContacts=[
- [.53,'butterflyTurn'],[1.18,'butterflyTurn'],[1.8,'butterflyCatch'],
- [6.92,'butterflyTurn'],[10.08,'butterflyCatch']
+ [.11,'bfOpen'],[.565,'bfRoll'],[1.56,'bfTap'],[2.49,'bfReverse'],
+ [3.62,'bfTurn'],[4.13,'bfTap'],[4.99,'bfSpin'],[5.78,'bfClasp'],
+ [6.32,'bfRoll'],[6.97,'bfReverse'],[7.405,'bfLock']
 ]
 const gear=[
  {name:'MP7A1',selectable:true,max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
@@ -43,7 +51,7 @@ const spinClock=remaining=>{
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:75,scale:100,difficulty:2,reticle:0,fps:true}
+const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,scale:100,difficulty:2,reticle:0,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -635,7 +643,7 @@ class Match{
   p.equip=drawTime(slot,this.options)
   p.settle=p.interrupt=p.rigShot=p.rigWalk=p.rigRun=0;p.lastShot=false
   p.fireCD=0;this.tap=false
-  this.emit(slot===2?'drawKnife':'switch')
+  this.emit(slot===2?'drawKnife':slot===0?'mpLift':slot===1?'gxLift':'switch')
  }
  look(dx,dy){
   const p=this.p
@@ -1151,12 +1159,15 @@ class Match{
    const load=loadTime(p),uzo=p.slot===3
    const rate=uzo&&!p.ammo?uzoEmptyRate:p.slot===0?mpReloadRate:1
    const release=uzo?load-.21/rate:load-(p.slot===1?.23:p.ammo?.32:.24)/rate
-   const seat=uzo?load-(p.ammo?uzoSeat:1.36)/rate+.02:load-(p.slot===1?.69:p.ammo?1.46:1.1)/rate
+   // MP7 contact frames are in the original 60 Hz animation. Account
+   // for each recording's lead-in independently of playback speed.
+   const seat=uzo?load-(p.ammo?uzoSeat:1.36)/rate+.02:
+    p.slot===0?load-(p.ammo?86:66)/(60*rate)+.05:load-.69
    if(p.reload>release&&p.reload-dt<=release)this.emit('releaseCell')
    if(p.reload>seat+1e-9&&p.reload-dt<=seat+1e-9)this.emit('insert')
    const pull=load-(65/30)/rate
    if(uzo&&!p.ammo&&p.reload>pull&&p.reload-dt<=pull)this.emit('smgPull')
-   const bolt=uzo?load-uzoBolt/rate:p.slot===0?load-(163/60-.64)/rate:load-1.095
+   const bolt=uzo?load-uzoBolt/rate:p.slot===0?load-99/(60*rate)+.11:load-1.095
    if(!p.ammo&&p.reload>bolt+1e-9&&p.reload-dt<=bolt+1e-9)this.emit('ready')
    p.reload=p.reload<=dt+1e-9?0:p.reload-dt
    if(!p.reload)p.ammo=item.max
@@ -1168,7 +1179,7 @@ class Match{
   }
   if(p.slot===2&&this.options.butterfly&&p.spin&&!p.mantle){
    for(const [at,cue] of butterflyContacts){
-    const remaining=butterflyDisplay-at/butterflyRate
+    const remaining=butterflyDisplay-at
     if(spinBefore>remaining&&p.spin<=remaining)this.emit(cue)
    }
   }

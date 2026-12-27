@@ -52,3 +52,15 @@ Supplied recordings, edited for timing, level balance and seamless playback.
 - `foley_smg_m45_load.wav`
 - `foley_smg_ppsh_bolt_lock.wav`
 - `SMG_Reload_Mix_(Fortnite_Sound)_–_Weapon_Sound_Effect.wav` (UZO draw only, 2.380–2.855 s).
+
+## Version 0.14.0 recordings
+
+User-supplied excerpts, edited for isolation, timing and level.
+
+- `butterfly_balisong_sound_effect.wav` (inspection)
+- `Draw_sounds_or_grenade_equip–_Weapon_Sound_Effects.wav` (GX-9 and MP7A1 draw)
+- `SMG_-_Sound_Effect_(Roblox).wav` (UZO shot)
+- `Suppressed_Weapon_Sound[cut_10sec].mp3` (MP7A1 shot)
+- `Hunting_Rifle_Reload_Mix_(Fortnite_Sound)_–_Weapon_Sound_Effect.wav` (MP7A1 magazine and bolt)
+
+Source names identify the supplied files. They do not establish redistribution rights.

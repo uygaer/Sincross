@@ -1,3 +1,23 @@
+# Sincross+ v0.14.0
+
+### Weapons & Animations
+- Redesigned the Butterfly Knife animations.
+- Added sound effects to the Butterfly Knife inspect animation.
+
+### Audio
+- Optimized footstep sounds and adjusted their volume.
+- Added new draw, reload, and empty-magazine reload sounds to the MP7A1 and GX-9.
+- Updated the MP7A1 and GX-9 firing sounds.
+- Reviewed and adjusted UZO weapon audio.
+
+### Interface
+- Reworked menu descriptions and reduced menu clutter.
+- Added an optional automatic fullscreen setting to help prevent Ctrl+W from closing the browser tab during gameplay.
+- Moved the bot count setting to the main menu for applicable game modes.
+- Updated Parkour terminology and the expandable How to Play section.
+
+---
+
 # Sincross+ v0.13.5
 
 ### Gameplay
