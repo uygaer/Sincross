@@ -48,7 +48,8 @@ require('./core.cjs')(()=>{
    for(let i=0;i<60*11&&!m.finished;i++){
     if(i%90===0){m.release();m.input(i%180?'KeyD':'KeyA',true)}
     m.advance(1/60)
-    if(m.bots.filter(b=>gap(b,m.p)<5).length>=2)pressure++
+    // Crowd pressure applies to a living player, not the death camera during respawn.
+    if(!m.p.down&&m.bots.filter(b=>gap(b,m.p)<5).length>=2)pressure++
     if(m.bots.some(b=>b.stage==='flank'))flanks++
     for(const b of m.bots)assert(Number.isFinite(b.x+b.z+b.yaw))
    }
