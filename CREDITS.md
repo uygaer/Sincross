@@ -1,6 +1,6 @@
 ## Authorship
 
-A portfolio project by Uygar Güner (UYGAER). Gameplay direction, priorities and feedback by Uygar. Code, procedural artwork, documentation and tests were developed with OpenAI Codex assistance. The project draws inspiration from minimalist FPS prototypes including @bushsoftware’s work. 
+A portfolio project by Uygar Güner (UYGAER). Gameplay direction, priorities and feedback by Uygar. Code, procedural artwork, documentation and tests were developed with ai assistance. The project draws inspiration from minimalist FPS prototypes.
 
 The two Karambit variants use [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) by [JUST (@teenjust500)](https://sketchfab.com/teenjust500) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adaptation separates the hands, retargets the fingers, fits the grips and uses the original UVs with compressed textures and an optional grey tint. Retain this attribution when sharing the adapted model.
 
@@ -73,4 +73,4 @@ Source names identify the supplied files. They do not establish redistribution r
 
 The Giresun Island and Boztepe environments are original procedural interpretations of the Black Sea coast. Geographic and visual references include the provincial cultural directorates for [Giresun](https://giresun.ktb.gov.tr/TR-396396/giresun-adasi-ii-derece-arkeolojik-sit-alani.html) and [Ordu](https://ordu.ktb.gov.tr/TR-130410/boztepe-altinorduordu.html). No reference photos are embedded.
 
-The stereo environmental takes `shore.wav`, `yard.wav` and `hill.wav` were generated with OpenAI Sound for this project and edited for level, timing and looping.
+The stereo environmental takes `shore.wav`, `yard.wav` and `hill.wav` were generated with OpenAI Sound for this project.
