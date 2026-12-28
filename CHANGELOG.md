@@ -1,18 +1,18 @@
 # Sincross+ v1.2.2
 
-### Weapons & Animations
-- Replaced first-person hand and glove models across all weapons.
-- Refined wrist and sleeve transitions to reduce clipping.
-- Smoothed running draw animations and weapon carry transitions.
-- Refined Butterfly Knife swing timing and contact synchronization.
+### Weapons & Viewmodels
+- Integrated new hand, glove and arm models across all weapons.
+- Preserved existing weapon-specific grips and animations.
+- Improved Showgun ADS hand positioning.
+- Fixed wrist clipping and glove-to-sleeve transitions.
+- Removed Karambit Fade.
 
 ### Interface
-- Redesigned health and ammunition HUD panels with segmented meters.
-- Added a reload progress indicator.
-- Updated crosshair reset to the default static red chevron at 65% scale.
+- Redesigned the in-game HUD, including health, ammunition, weapon indicators, score and timer.
+- Introduced semi-transparent HUD panels for a cleaner gameplay experience.
+- Improved visual consistency and readability.
 
-### Skins
-- Removed the remaining Karambit variant; Butterfly Knife is now the only knife.
+To respect third-party asset licenses, original models, audio recordings and generated asset banks are excluded from the public source snapshot.
 
 ---
 
