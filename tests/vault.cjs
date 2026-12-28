@@ -1,7 +1,7 @@
 // Run with node tests/vault.cjs. Drive the real match loop, no teleports after setup.
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
-const src=['geometry','arena','models','modes','tactics','simulation','death','controls'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file+'.js'),'utf8')).join('\n')
+const src=['geometry','arena','landscape','aretias','dock','boztepe','models','modes','tactics','simulation','death','controls'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file+'.js'),'utf8')).join('\n')
 const {Match,defaults,cover,inside,eyePos,rng,cameraOf}=new Function(src+'\nreturn {Match,defaults,cover,inside,eyePos,rng,cameraOf}')()
 function match(){
  const events=[]

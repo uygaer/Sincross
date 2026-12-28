@@ -39,52 +39,66 @@ function arcStrip(g,y,h,rx,rz,sweep,c,m=0,oz=0){
  const pt=(i,j)=>[rx*sin(i*sweep/12),y+h*j+.009*cos(i*sweep/12),oz+rz*cos(i*sweep/12)]
  for(let i=-12;i<12;i++)g.face([pt(i,-.5),pt(i+1,-.5),pt(i+1,.5),pt(i,.5)],c,m)
 }
+// Sealed range operator. Keep the animated joint centres and damage volumes.
+const vest=0x354651,trim=0xb7c2bd,flare=0xff5320,carbon=0x17212a
 const helmet=cached(g=>{
- shell(g,I,[[-.161,.024,.04,.03],[-.148,.073,.09,.032],[-.101,.109,.128,.014],[-.025,.139,.148],[.055,.143,.147],[.115,.126,.128,-.005],[.159,.085,.093,-.009],[.178,.048,.055,-.008],[.184,.001,.001,-.008]],ceramic,24)
+ shell(g,I,[[-.158,.04,.073,.025],[-.133,.089,.107,.017],[-.054,.124,.14],[.04,.136,.146],[.116,.113,.121],[.143,.02,.036]],carbon,22)
+ shell(g,I,[[-.019,.144,.145,-.014],[.052,.15,.161,-.007],[.108,.139,.145,-.013],[.144,.091,.103,-.013],[.155,.048,.068,-.01],[.156,0,0]],0xd3d9d2,22,2)
+ arcStrip(g,-.003,.123,.148,.167,1.18,ink)
+ arcStrip(g,-.004,.092,.149,.171,1.125,0x25394a,8)
+ arcStrip(g,.007,.031,.15,.173,.928,0xf5410a,3)
+ arcStrip(g,.009,.011,.151,.174,.76,0xffac50,3)
+ arcStrip(g,.059,.021,.154,.18,1.1,carbon)
+ g.box(I,0,.096,.147,.075,.069,.029,vest,.013,2)
+ g.box(I,0,.095,.164,.045,.043,.012,carbon,.006)
+ g.box(I,0,.094,.171,.026,.016,.008,alloy)
+ g.box(I,0,-.096,.144,.128,.105,.061,vest,.027,2)
+ for(let j=0;j<4;j++)g.box(I,0,-.069-j*.018,.176,.078-j*.008,.009,.007,carbon)
  for(const s of [-1,1]){
-  const ear=frame(I,[s*.141,.015,-.01],s*PI/2)
-  g.rod(ear,[0,0,-.013],[0,0,.007],.061,rubber,20)
-  targetDisc(g,frame(ear,[0,0,.009]),.041)
-  g.rod(ear,[0,-.083,0],[0,-.083,-.03],.007,joint,8)
+  const cup=frame(I,[s*.14,-.005,-.019],s*PI/2)
+  g.box(cup,0,0,0,.109,.144,.045,carbon,.029)
+  g.box(cup,0,0,.021,.092,.115,.026,plate,.021,2)
+  g.box(cup,0,0,.035,.022,.068,.009,flare)
+  const mask=frame(I,[s*.079,-.093,.113],s*.73)
+  g.rod(mask,[0,0,-.022],[0,0,.018],.05,ink,10)
+  g.rod(mask,[0,0,.018],[0,0,.029],.039,alloy,10)
+  g.rod(mask,[0,0,.029],[0,0,.03],.031,carbon,10)
+  for(let i=0;i<3;i++)g.box(mask,0,.014-i*.014,.032,.039,.005,.005,plate)
  }
- arcStrip(g,.013,.081,.146,.151,1.32,ink)
- arcStrip(g,.012,.067,.148,.154,1.26,0x243545,8)
- arcStrip(g,.011,.012,.15,.156,.68,0xff692e,3)
- arcStrip(g,.011,.006,.151,.157,.26,0xffd49a,3)
- for(const side of [-1,1]){
-  for(let j=0;j<3;j++)g.box(I,side*(.037+.012*j),-.083,.142-j*.003,.005,.018,.008,plate)
-  const temple=frame(I,[side*.083,.095,.089],side*.79)
-  g.box(temple,0,0,0,.019,.032,.017,0xfa5d22,.004)
- }
- g.box(I,0,-.061,.146,.028,.005,.006,steel)
 })
 const body=cached(g=>{
- shell(g,I,[[.87,.13,.124],[1.09,.136,.114],[1.22,.157,.109]],joint)
- for(let i=0;i<5;i++)g.rod(I,[0,.975+i*.034,0],[0,.998+i*.034,0],.135,i===2?signal:plate,14)
- shell(g,I,[[.786,.09,.105],[.812,.158,.121],[.873,.187,.134],[.944,.17,.127],[.96,.137,.107]],ceramic)
- shell(g,I,[[1.082,.135,.11],[1.103,.17,.121],[1.21,.195,.141,.009],[1.32,.219,.153,.014],[1.389,.225,.136],[1.425,.199,.109],[1.46,.132,.089],[1.465,.085,.083]],ceramic,20)
- for(let i=0;i<5;i++)g.rod(I,[0,1.46+.02*i,.017],[0,1.48+.02*i,.017],i%2?.062:.077,i%2?plate:joint,14)
- arcStrip(g,1.292,.052,.219,.158,.93,plate,0,.015)
- arcStrip(g,1.299,.009,.221,.161,.92,0xfd6724,3,.015)
- targetDisc(g,frame(I,[0,1.302,.176]),.062)
- for(const side of [-1,1]){
-  const panel=frame(I,[side*.122,1.347,.136],side*.47,.19,-side*.12)
-  g.box(panel,0,0,0,.115,.059,.022,white,.014)
-  for(let j=0;j<3;j++)g.box(panel,side*(j*.014-.012),.006,.013,.008,.021,.003,steel)
-  g.box(I,side*.132,.932,.091,.057,.048,.035,plate,.007)
- }
- arcStrip(g,.863,.018,.187,.138,1.4,ink)
- arcStrip(g,1.397,.014,.217,.131,1.15,rubber)
+ shell(g,I,[[.77,.099,.073],[.818,.175,.122],[.915,.185,.137],[1.09,.157,.125],[1.27,.217,.149],[1.388,.229,.132],[1.46,.125,.103]],vest,16)
+ shell(g,I,[[1.418,.162,.126],[1.48,.135,.122],[1.53,.106,.096],[1.604,.076,.084]],carbon,14)
+ arcStrip(g,1.462,.034,.156,.134,1.61,plate)
+ arcStrip(g,.967,.086,.188,.14,2.95,ink)
  for(const s of [-1,1]){
-  g.box(I,s*.096,1.17,.131,.03,.008,.011,plate)
-  g.box(I,s*.143,.902,.079,.03,.04,.029,ink,.005)
+  const panel=frame(I,[0,1.292,s*.131],s===1?0:PI)
+  g.box(panel,0,0,0,.365,.345,.092,carbon,.061)
+  g.box(panel,0,.022,.041,.333,.288,.047,trim,.044,2)
+  g.box(panel,0,.069,.068,.221,.071,.014,carbon,.012)
+  g.box(panel,0,.069,.076,.139,.022,.006,flare,0,3)
+  for(let i=-1;i<=1;i++){
+   const pack=frame(panel,[i*.099,-.125,.048])
+   g.box(pack,0,0,0,.091,.171,.089,vest,.016)
+   g.box(pack,0,.054,.039,.093,.054,.025,plate,.005)
+   g.box(pack,0,.023,.054,.029,.066,.009,carbon)
+  }
+  const strap=frame(I,[s*.147,1.359,.131],s*.31,0,s*.094)
+  g.box(strap,0,0,.038,.05,.226,.055,vest,.006)
+  g.box(strap,0,.023,.067,.053,.045,.011,carbon,.008)
+  g.box(strap,0,.023,.073,.039,.014,.008,alloy)
+  g.box(I,s*.171,.921,.018,.087,.137,.149,carbon,.022)
+  g.box(I,s*.171,.936,.091,.078,.039,.023,plate,.005)
  }
- for(let i=0;i<9;i++)g.box(I,-.055+i*.013,1.141,.148,.004+i%3*.002,.025,.005,joint)
+ g.box(I,0,.975,.143,.099,.068,.018,alloy,.01)
+ g.box(I,0,.975,.153,.071,.041,.012,carbon)
 })
 const boot=cached(g=>{
- g.box(I,0,.052,.158,.113,.02,.027,orange,.005)
- oval(g,I,[0,.082,.042],.078,.079,.146,joint)
- g.box(I,0,.032,.04,.142,.05,.243,plate,.017)
+ g.box(I,0,.034,.04,.154,.051,.259,ink,.014)
+ g.box(I,0,.081,.04,.157,.097,.251,vest,.023)
+ g.box(I,0,.078,.151,.16,.066,.064,carbon,.016)
+ g.box(I,0,.123,-.01,.151,.169,.145,carbon,.02)
+ for(let i=0;i<3;i++)g.box(I,0,.135+i*.019,.07,.111,.012,.019,plate)
 })
 const dummyPalm=cached(g=>{
  oval(g,I,O,.052,.071,.061,plate,10)
@@ -108,14 +122,21 @@ const lobbyGloves=cached(g=>{
 })
 const ball=cached(g=>oval(g,I,O,.072,.072,.072,joint,10))
 const shoulder=cached(g=>{
- oval(g,I,O,.084,.092,.085,ceramic,12)
- targetDisc(g,frame(I,[0,0,.084]),.034)
+ oval(g,I,O,.099,.116,.105,carbon,12)
+ g.box(I,0,.011,.071,.153,.164,.086,trim,.026,2)
+ g.box(I,0,.025,.117,.117,.066,.015,ink,.008)
+ g.box(I,0,.025,.126,.079,.025,.008,flare,0,3)
 })
 const limb=cached(g=>{
- shell(g,I,[[-.176,.052,.05],[-.161,.062,.058],[-.10,.074,.07],[.042,.071,.066],[.146,.057,.055],[.171,.048,.046]],ceramic,12)
- g.rod(I,[0,-.2222,0],[0,.2222,0],.047,ink,9)
- g.rod(I,[0,-.14,0],[0,-.125,0],.066,orange,14)
- g.rod(I,[0,.123,0],[0,.14,0],.061,plate,12)
+ shell(g,I,[[-.222,.06,.062],[-.168,.083,.077],[-.066,.085,.082],[.067,.087,.078],[.156,.076,.069],[.222,.066,.063]],vest,14)
+ shell(g,I,[[-.146,.076,.072],[-.122,.093,.089],[.038,.091,.085],[.104,.083,.078],[.119,.077,.073]],trim,14,2)
+ for(const y of [-.166,.113])g.rod(I,[0,y,0],[0,y+.041,0],.085,carbon,12)
+ g.rod(I,[0,-.14,0],[0,-.126,0],.088,flare,14)
+})
+const kneepad=cached(g=>{
+ oval(g,I,O,.098,.115,.1,carbon)
+ g.box(I,0,.003,.078,.144,.148,.057,plate,.033,2)
+ for(const y of [-.034,0,.034])g.box(I,0,y,.107,.088,.01,.01,carbon)
 })
 function segment(g,f,a,b,r){
  const d=hypot(...sub(a,b)),axis=along(f,a,b)
@@ -230,7 +251,7 @@ function runner(g,f,step,pace,hit,hero=false,b=null){
   const foot=[s*.164+.147*phase*side,.12+.126*lift,s*.071+.213*phase*forward-.05*lift]
   const knee=[s*.139+.062*phase*side-.105*lean*fall,.46+.08*lift-(.25+.06*s*lean)*fall,.075+.107*phase*forward+.087*lift+.23*fall]
   segment(g,I,hip,pos(f,knee),1.19);segment(g,f,knee,foot,.96)
-  g.part(frame(f,knee),ball)
+  g.part(frame(f,knee),kneepad)
   g.part(frame(f,sub(foot,[0,.112,0]),s*.16+.14*side*pace,-lift*.32),boot)
   const arm=[s*.242,1.356,0],elbow=[s*(.292+.074*fall),1.066+.049*aim-(.13+.084*s*lean)*fall,.048-.092*phase-.05*firing]
   const hand=[s*(.159+.21*fall),1.233+.046*phase+.078*aim-(.43+.11*s*lean)*fall,.298-.068*phase-.071*firing]
@@ -325,24 +346,26 @@ function handLens(slot,aspect=16/9){
  return (slot===2?57+6*(1-phase(aspect,4/3,1.68)):62)*rad
 }
 
-// Only the first-person pass moves. Focal length gives the same relative
-// gain on every lens. The small dolly and lower eye keep wrists in frame.
+// Focal ratios relative to the imported lenses, independent of world zoom.
+// Keep the original hip framing and move the eye onto the sights as we raise.
+const hipFocal=1.109*1.15
+const aimFocal=[1.49,1.77,hipFocal,1.31,1.63]
 function viewOptics(p,aspect=16/9){
  const lens=handLens(p.slot,aspect)
  const aim=p.slot===2?0:p.slot===3?max(p.ads,p.uzoAim):p.ads
- let gain=1-phase(aim,0,.95)
+ const raised=phase(aim,0,.95)
+ let gain=1-raised
  // Keep the original contact projection while hands are on a ledge.
  if(p.mantle){
   const t=p.mantle.t
   gain*=1-phase(t,0,.058)+phase(t,.73,1)
  }
- if(!gain)return {cam:I,fov:lens}
+
  const x=p.slot===2?.017*(1-phase(aspect,4/3,1.6)):.007
  const y=-.022
  const eye=[x*gain,y*gain,-.004*gain]
- // Increase the previous hip-fire focal length by 15% at full gain.
- const focal=mix(1,1.109*1.15,gain)
- return {cam:[X,Y,Z,eye],fov:2*Math.atan(tan(lens*.5)/focal)}
+ const focal=1+(hipFocal-1)*gain+(aimFocal[p.slot]-1)*raised
+ return {cam:gain?[X,Y,Z,eye]:I,fov:2*Math.atan(tan(lens*.5)/focal)}
 }
 
 // Time, ring centre XYZ, wrist yaw/pitch/roll, handle turn, finger release,

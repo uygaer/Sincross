@@ -37,8 +37,6 @@ Supplied recordings, edited for timing, level balance and seamless playback.
 
 - `atmosphere_1_48kHz_16bit_14.77s_01_s17.wav`
 - `click_48kHz_16bit_0.28s_02_s27.wav`
-- `desert_48kHz_16bit_35.81s_01_s29.wav`
-- `forest_48kHz_16bit_30s_01_s29.wav`
 - `gold_4_48kHz_16bit_0.68s_01_s29.wav`
 - `heartbeat_slow_reverb_48kHz_16bit_1.8s_01_s38.wav`
 - `knife_draw_48kHz_16bit_0.47s_01_s32.wav`
@@ -70,3 +68,9 @@ User-supplied excerpts, edited for isolation, timing and level.
 - `Pistol_ADS⧸Aim_Out_(Fortnite_Sound)_–_Weapon_Sound_Effect.wav` (aim transitions)
 
 Source names identify the supplied files. They do not establish redistribution rights.
+
+## v1.0 environments
+
+The Giresun Island and Boztepe environments are original procedural interpretations of the Black Sea coast. Geographic and visual references include the provincial cultural directorates for [Giresun](https://giresun.ktb.gov.tr/TR-396396/giresun-adasi-ii-derece-arkeolojik-sit-alani.html) and [Ordu](https://ordu.ktb.gov.tr/TR-130410/boztepe-altinorduordu.html). No reference photos are embedded.
+
+The stereo environmental takes `shore.wav`, `yard.wav` and `hill.wav` were generated with OpenAI Sound for this project and edited for level, timing and looping.

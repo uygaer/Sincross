@@ -1,5 +1,5 @@
 // Coordinates are shared by collision, visibility and the environment mesh.
-const limits=[20,18],maxBots=10
+const limits=[23,20],maxBots=10
 // [center X, center Z, width, depth, roof Y, jump stripe, corner cut, finish]
 const island=[
  [-7,7,4,2.5,2.9,false,0,'ruin'], [6,7,3.6,3,1.12,false,.86,'beacon'],
@@ -14,6 +14,13 @@ const island=[
  [13.7,14.2,2.6,2.6,2.35,false,.74,'beacon']
 ]
 const islandSpawns=[[0,11],[0,-5],[8,-10],[-12,-10],[12,10],[-10,11],[8,1],[-8,1],[-2,7],[13,-4],[-13,-4],[3,-12],[-16,4],[15,-12],[15,1],[-10,-13],[1,14],[-7,13],[10,-14],[-15,-13]]
+// Flanking cover at the edges of the dig. Append instead of renumbering
+// the checkpoint walls. The long faces leave the arch exits open.
+for(const s of [-1,1]){
+ island.push([s*20.48,s*4.1,1.86,3.2,1.16,false,0,'cargo'],
+             [s*19.25,-s*12.84,2.72,3.12,2.41,false,0,'ruin'],
+             [s*9.6,s*16.93,3.66,1.51,1.08,false,0,'cargo'])
+}
 // Map coordinates drive the mesh, traversal checkpoints, sight tests and navigation.
 // Container rows intersect a transverse handling lane. Cable reels soften
 // the approaches, with a pair of long flanks behind the loading bays.
@@ -41,6 +48,12 @@ const summit=[
  [13.8,12,4.8,2.3,1.14,false,0,'rescue'],[-12.2,12.9,3,3,1.17,false,.85,'relay'],
  [7.8,-13.5,5.2,2.1,2.39],[-.8,14.4,4.6,1.85,1.15,false,0,'rescue']
 ]
+// Additional market and picnic lanes around the original station route.
+for(const s of [-1,1]){
+ summit.push([s*18.65,-s*9.1,2.75,3.76,2.54,false,0,'market'],
+             [s*19.21,s*2.41,1.76,3.52,1.06,false,0,'bench'],
+             [s*13.63,16.48,4.21,1.71,1.19,false,0,'bench'])
+}
 // Level geometry above ground has an underside at index 8. Only the
 // footprints on the floor obstruct the runners' navigation grid.
 const crossings=[[],[],[]],flights=[[],[],[]],arcades=[]
@@ -91,9 +104,9 @@ stairs(1,-13.8,-7,0,1,13,1.94)
 stairs(2,-14,-6.2,0,-1,16,2)
 stairs(2,3.2,-14.46,-1,0,16,2.24)
 const arenas=[
- {name:'Aretias',zone:'Giresun Adası',size:[20,18],walls:island,route:[1,5,8,4,7,6,2,0],day:0},
- {name:'Mendirek',zone:'Yük limanı',size:[23,20],walls:port,route:[0,1,2,3,4,5,6,7],day:1},
- {name:'Boztepe',zone:'Ordu Boztepe',size:[19,17],walls:summit,route:[0,1,2,3,4,5,6,7,8,9],day:2}
+ {name:'Aretias',zone:'Giresun Adası',room:'shore',size:[23,20],walls:island,route:[1,5,8,4,7,6,2,0],day:0},
+ {name:'Mendirek',zone:'Yük limanı',room:'yard',size:[23,20],walls:port,route:[0,1,2,3,4,5,6,7],day:1},
+ {name:'Boztepe',zone:'Ordu Boztepe',room:'hill',size:[22,20],walls:summit,route:[0,1,2,3,4,5,6,7,8,9],day:2}
 ]
 for(const map of arenas){
  const id=map.day
@@ -121,19 +134,12 @@ function courseFor(map){
  }
  return out
 }
-const turbines=[[-10,0,-44,10],[18,-1,-60,13],[33,0,-55,9],[-42,-1,-6,12]]
 const dark=0x243544,steel=0x526a75,ivory=0xeee9d9,orange=0xff581c,teal=0x167f91
 function emblem(g,f,w,c,m=0){
  for(let i=0;i<3;i++){
   const x=(i-1)*.28*w,h=(1-i*.21)*w*.65
   g.prism(frame(f,[x,0,0]),[[-.1*w,0],[.1*w,0],[.1*w+h*.52,h],[-.1*w+h*.52,h]],w*.015,c,m)
  }
-}
-function number(g,f,s,c){
- for(const x of [-.38,.38])g.box(f,x*s,0,0,s*.17,s,s*.02,c)
- for(const y of [-.425,.425])g.box(f,0,y*s,0,s*.72,s*.16,s*.02,c)
- g.box(f,.82*s,0,0,s*.18,s,s*.02,c)
- g.box(f,.68*s,.414*s,0,s*.24,s*.17,s*.02,c)
 }
 // The menu wordmark, tessellated from the bundled Barlow Condensed Bold Italic.
 // The letters and the backing share edges on a single plane, avoiding depth flicker.
@@ -149,42 +155,12 @@ const wallWordmark=cached(g=>{
 // Static details go into the same baked mesh and surface index as the crates.
 function buildCrossings(g){
  const box=(...a)=>g.box(I,...a),map=arenas[arenaId]
- const gold=0xffb529,snow=0xf3f9ff,red=0xd23923,navy=0x182c42
- if(!arenaId){
-  for(const [x,z] of arcades){
-   const f=frame(I,[x,3.044,z])
-   // Dressed voussoirs and a proud limestone keystone, backed by the
-   // masonry of the spandrel. The continuous crown is a walkable ledge.
-   for(let i=0;i<13;i++){
-    const a=PI*i/13,b=PI*(i+1)/13
-    const edge=(t,r)=>[r*cos(t),(r+.04)*sin(t)]
-    const p=edge(a,1.2),q=edge(b,1.2),u=edge(a,1.56),v=edge(b,1.56)
-    g.prism(f,[p,u,v,q],i===6?1.55:1.42,i===6?0xffe6a8:[0xdac79f,0xb39a76,0xcbb58f][i%3])
-    g.prism(f,[u,[u[0],1.67],[v[0],1.67],v],1.26,0x978468)
-   }
-   g.box(f,0,1.73,0,3.24,.12,1.48,0xe2cda4)
-   for(const s of [-1,1]){
-    g.box(f,s*1.8,-.103,0,1.29,.188,1.65,0xe4d4ae)
-    g.box(f,s*1.8,-.261,0,1.256,.105,1.61,0x8e775c)
-    for(const facing of [-1,1]){
-     const face=frame(f,[s*1.8,-1.18,facing*.80],facing<0?PI:0)
-     // The longer curtain pier is marked on its end faces instead.
-     if(s*x<0)continue
-     g.box(face,0,0,0,.52,1.48,.065,teal)
-     g.box(face,0,-.63,.04,.51,.046,.012,gold)
-     emblem(g,frame(face,[-.04,-.10,.045]),.36,ivory)
-    }
-    // Inlaid guides stop before the junction so the exit remains visible.
-    for(let k=0;k<6;k++)box(x+s*.93,.014,z+Math.sign(z)*(k-2.5)*1.02,.084,.014,.87,0xad9469)
-   }
-  }
-  return
- }
+ const gold=0xffb529,snow=0xf3f9ff,red=0xc6462d,navy=0x25333b
  for(const flight of map.flights){
   const across=flight[2]>flight[3],color=arenaId===1?gold:red
   for(const [i,[x,z,w,d,h]] of flight.treads.entries()){
-   box(x,h/2,z,w,h,d,arenaId===1?0x394e5a:0x485c76)
-   box(x,h+.005,z,w-.014,.01,d-.014,arenaId===1?steel:0x977355)
+   box(x,h/2,z,w,h,d,arenaId===1?0x394e5a:0x635e53)
+   box(x,h+.005,z,w-.014,.01,d-.014,arenaId===1?steel:0xb08058)
    for(const s of [-1,1])
     box(x+(across?0:s*(w/2-.09)),h+.014,z+(across?s*(d/2-.09):0),across?w-.02:.17,.009,across ? .17 : d-.02,color)
    if(i%3===0)box(x,h+.013,z,across ? .066 : w-.48,.006,across?d-.48:.066,ivory)
@@ -233,14 +209,14 @@ function buildCrossings(g){
    box(x,base+1.09,z,w+.055,.07,d+.055,snow)
   }else if(kind==='office'||kind==='terminal'){
    const upper=kind==='office'
-   box(x,mid,z,w,height,d,upper?red:navy)
+   box(x,mid,z,w,height,d,upper?red:navy,0,32)
    const f=frame(I,[x,base,z])
    for(let j=0;j<4;j++){
     const l=j%2?d:w
     const panel=frame(frame(f,O,j*PI/2),[0,0,(j%2?w:d)/2])
     if(upper){
-     g.box(panel,0,1.72,.014,l-.12,1.45,.04,0x173450)
-     g.box(panel,0,2.12,.04,l-.12,.55,.02,0x316284)
+     g.box(panel,0,1.72,.014,l-.12,1.45,.04,0x365667,0,34)
+     g.box(panel,0,2.12,.04,l-.12,.55,.02,0x4a6d77,0,34)
      for(const s of [-1,1])g.box(panel,s*l*.185,1.72,.06,.075,1.49,.035,snow)
      g.box(panel,0,.94,.04,l,.102,.12,snow)
     }else{
@@ -283,344 +259,45 @@ function buildCrossings(g){
 }
 
 function buildArena(g){
- const portSide=arenaId===1,alpine=arenaId===2
- const orange=portSide?0xf1a522:alpine?0xd34531:0xff581c
- const teal=portSide?0x305179:alpine?0x31528b:0x167f91
- const ivory=portSide?0xd6c7b3:alpine?0xe2ebee:0xeee9d9
- const random=rng(403+arenaId),pick=a=>a[Math.floor(random()*a.length)]
- const box=(...args)=>g.box(I,...args)
- box(0,0,0,365,365,365,0,0,4)
- box(0,-4.4,0,300,.2,300,teal,0,5)
- // Staggered island ridges
- for(let i=0;i<82;i++){
-  const u=i*2.4,r=65+random()*50,x=sin(u)*r,z=cos(u)*r
-  g.rod(I,[x,-6,z],[x+3,random()*8-2,z],10+random()*10,pick([0x538398,0x668799,0x6d97a0,0x819aab]),7,random()*6+1)
- }
- function tree(x,y,z,h){
-  g.rod(I,[x,y,z],[x,y+.56*h,z],.09,0x674632,7)
-  for(let j=0;j<3;j++){
-   const a=h*(.16+.20*j)
-   g.rod(I,[x,y+a,z],[x+.03,y+h*(.76+j*.12),z],h*(.141-.024*j),[0x17574c,0x24705b,0x519356][j],8,h*.028)
-  }
- }
- if(!arenaId)for(const [x,y,z,h] of turbines){
-  g.rod(I,[x,-5,z],[x,y,z],8,0x967b66,9,5)
-  g.rod(I,[x,y,z],[x,y+h,z],h*.037,ivory,10,h*.017)
-  g.rod(I,[x,y+h,z-.45],[x,y+h,z+.52],.35,ivory)
-  for(let i=0;i<5;i++)tree(x+random()*6-3,y,z+random()*3,1+random()*2)
- }
- if(!arenaId){
- // Lighthouse with a gallery and a striped navigation tower.
- const lx=-23,lz=-32
- g.rod(I,[lx,-6,lz],[lx,0,lz],10,0x927c69,10,6)
- for(let i=0;i<4;i++)g.rod(I,[lx,i*2,lz],[lx,i*2+2,lz],1.5-i*.13,i===2?orange:ivory,16,1.37-i*.13)
- for(let j=0;j<2;j++)g.rod(I,[lx,8+j*1.58,lz],[lx,8.23+j*1.58,lz],1.48,dark,16)
- g.rod(I,[lx,8.2,lz],[lx,9.6,lz],.84,0x6ca6b1,12)
- g.rod(I,[lx,9.8,lz],[lx,10.6,lz],1.3,orange,12,.12)
- for(let j=0;j<8;j++)tree(lx-5+random()*9,0,lz+random()*4,2+random()*2)
- // Layered shoreline with low basalt walls, a broken arch and broadleaf trees.
- for(const sign of [-1,1]){
-  const f=frame(I,[0,0,-sign*34],sign===1?0:PI)
-  for(let i=0;i<24;i++){
-   const x=i*2-24,z=2*cos(i*.48)+random(),h=1.2+1.75*cos(i*.32)**2
-   g.rod(f,[x,-5,z],[x,h,z],5,0x4c6062,7,2.35)
-   g.rod(f,[x,h-.32,z],[x,h+.02,z],2.43,0x49723c,7,2.32)
-   if(i>5&&i<10)continue
-   const b=h+1.6+random()*2.1
-   g.rod(f,[x,h,z],[x,b,z],.19,0x674d37,6,.12)
-   for(let j=0;j<3;j++){
-    const a=x+j-.9,top=b+(j===1?.94:.18)
-    g.rod(f,[a,top-1.5,z],[a,top,z],.82,0x23583d,7,1.57)
-    g.rod(f,[a,top,z],[a,top+1.1,z],1.57,pick([0x568536,0x51823c,0x86a647]),7,.48)
-   }
-  }
-  const ruins=frame(f,[-6,1,4.4],-.31)
-  for(const side of [-1,1]){
-   for(let j=0;j<7;j++)g.box(ruins,side*2.17,.24+j*.49,0,1.02,.48,1.2,pick([0x8f8871,0xa19882,0xaba28c]),.035)
-   g.box(ruins,side*2.17,3.43,0,1.25,.3,1.36,0xc0b699)
-   for(let k=1;k<6;k++)g.box(ruins,side*(2.5+k),.35,0,.98,1.8+random(),1.15,0x958f7d)
-  }
-  for(let i=0;i<13;i++){
-   const a=(i+.5)*PI/13,stone=frame(ruins,[2.18*cos(a),3.57+2.18*sin(a),0],0,0,a)
-   g.prism(stone,[[-.48,-.2],[-.48,.2],[.48,.315],[.48,-.315]],1.17,pick([0xc2b799,0xafa58c,0xa89c85]))
-  }
- }
- }else if(portSide){
-  // Working cranes and moored stacks, outside the playable rails.
-  for(const sign of [-1,1]){
-   for(const side of [-1,1]){
-    const f=frame(I,[side*14,-2,sign*29],.42*side)
-    for(const i of [-1,1]){
-     g.bar(f,[i*4,-2,0],[i*1.3,13,0],.77,.9,orange)
-     g.bar(f,[0,19,0],[i*10,12,0],.09,.095,dark)
-    }
-    g.box(f,0,12,0,21,.8,1.2,orange)
-    g.box(f,0,16,0,.56,6,.62,orange)
-    g.box(f,-side*1.72,10.9,0,2,1.55,2,dark)
-    for(let i=-9;i<=9;i++)g.box(frame(f,[i,12,0],0,0,i%2?.64:-.64),0,0,0,.14,1.33,1.24,steel)
-    g.box(f,side*8,11,0,4,2,2,steel)
-    g.box(f,-side*6,7,0,.07,10,.07,dark)
-    g.box(f,-side*6,2,0,1.6,.36,.52,orange)
-   }
-   for(let i=-5;i<=5;i++){
-    for(let j=0;j<2+random()*1.5;j++)box(i*5,-2+2.25*j,sign*46,4.92,2.23,3,pick([teal,0xb6422f,0x975133,0x395463]))
-   }
-  }
- }else{
-  for(let i=0;i<28;i++){
-   const a=i*2.4,x=cos(a)*58,z=sin(a)*58,h=10+random()*21
-   g.rod(I,[x,-6,z],[x,h,z],18,0x617992,7,.44)
-   g.rod(I,[x,h-(h+6)*.52,z],[x,h+.25,z],9.94,0xe2f2fb,7,.45)
-  }
-  for(const s of [-1,1])for(let j=-11;j<=11;j++){
-   const x=j*2.3,z=s*(21+random()*6)
-   tree(x,-3,z,6+random()*6)
-   box(x,-2.3,z,5,5,5,0xe1edf8)
-  }
-  for(const s of [-1,1]){
-   box(s*14.6,4,s*21,.25,13,.25,dark)
-   box(s*12,10.19,s*21,5.5,.26,.4,orange)
-   for(const u of [-1,1])g.bar(I,[-12+u,10,-21],[12+u,10,21],.047,.047,dark)
-  }
- }
- const [W,D]=limits
- const surfaceStart=g.n
- // Pale tiled deck, boundary stripes and rails
- box(0,-.52,0,2*W+1,1.04,2*D+1,portSide?0xb1a69b:alpine?0xbac9d2:0xd0cdc2,0,1)
- for(let i=0;i<2;i++){
-  const f=frame(I,[0,0,i?D+.3:-D-.3])
-  g.box(f,0,.24,0,2*W+1,.48,.58,ivory)
-  g.box(f,0,.51,0,2*W+1,.06,.59,steel)
-  for(let x=-W;x<=W;x+=2)g.box(f,x,.78,0,.055,.61,.055,dark)
-  for(const y of [.74,1.05])g.box(f,0,y,0,W*2,.05,.06,dark)
-  for(let x=-15;x<=15;x+=5)g.box(f,x,.29,i?-.3:.3,1.15,.11,.02,orange)
-  g.box(f,0,.006,i?-1.2:1.2,W*2,.009,.10,ivory)
- }
- for(const side of [-1,1]){
-  const f=frame(I,[side*W,0,0],-side*PI/2)
-  g.box(f,0,1,-.6,2*D+1,2,1.2,ivory)
-  if(portSide){
-   // Tall roller shutters, dock numbers, rubber bumpers and sawtooth roofs.
-   for(let bay=-1;bay<=1;bay++){
-    const u=bay*11,h=bay===0?6.5:5.4
-    g.box(f,u,h*.5,-2.2,10.98,h,4.36,0x2f485c)
-    g.box(f,u,h-.2,0,11.1,.34,.28,orange)
-    g.box(f,u,h-.91,0,10.8,.84,.11,0x4f7893)
-    for(let j=-5;j<=5;j++)g.box(f,u+j,h-.91,.08,.08,.88,.06,dark)
-    g.box(f,u,1.98,.04,6,3.96,.12,steel)
-    for(let j=0;j<16;j++)g.box(f,u,.18+j*.238,.108,5.97,.03,.022,dark)
-    for(const sign of [-1,1]){
-     g.box(f,u+sign*3.2,1.98,.073,.31,3.96,.17,orange)
-     for(let j=0;j<4;j++)g.box(f,u+sign*3.2,.18+.48*j,.162,.32,.21,.02,dark)
-    }
-    g.box(f,u+4.3,1.85,.04,1.33,1.35,.09,orange)
-    for(let k=0;k<bay+2;k++)g.box(f,u+4.3+(k-(bay+1)/2)*.29,1.85,.11,.17,.71,.04,dark)
-   }
-   continue
-  }
-  if(alpine){
-   for(let j=-7;j<=7;j++)tree(...pos(f,[j*2.3,0,-2-random()*2]),4+random()*5)
-   for(const x of [-8,7]){
-    const a=frame(f,[x,0,-.26])
-    g.box(a,0,1.925,-2.5,8,3.85,5,0x914e31)
-    g.prism(frame(a,[0,3.85,-2.5]),[[-4,0],[4,0],[0,2.2]],5,0xa7653f)
-    for(const u of [-1,1]){
-     const roof=frame(a,[u*2.13,4.87,-2.36],0,0,-u*.49)
-     g.box(roof,0,0,0,5.04,.34,5.66,dark)
-     g.box(roof,0,.22,0,5.05,.21,5.7,0xf0fbff)
-     g.box(a,u*2.6,2.63,.04,2.1,1.8,.14,0x234669)
-     g.box(a,u*2.6,2.63,.13,2.2,.08,.07,ivory)
-     g.box(a,u*2.6,2.63,.13,.072,1.9,.07,ivory)
-    }
-    g.box(a,0,2.3,.036,1.8,4.6,.09,teal)
-    for(const j of [-1,1])g.box(a,0,3.54,.11,j>0?1.03:.24,j>0?.24:1.03,.045,ivory)
-    g.box(a,0,.58,.08,8.1,1.16,.17,steel)
-   }
-   g.box(f,0,2,0,2*D,.16,.28,0xeffbff)
-   continue
-  }
-  for(const x of [-9,4]){
-   const h=x<0?4.9:6.2
-   g.box(f,x,h/2,-2.13,8,h,4.18,ivory)
-   g.box(f,x,h-.96,.035,7.98,1.12,.09,0x24506a)
-   for(let i=-4;i<=4;i++)g.box(f,x+i,h-.96,.085,.06,1.13,.06,steel)
-   g.box(f,x,h-.24,.05,8.5,.26,.8,ivory)
-   g.box(f,x+2,h+.8,-2,2.2,1.7,2.4,0xa5afa9)
-   for(let i=0;i<7;i++)g.box(f,x+2,h+.36+i*.15,-.78,1.85,.09,.07,dark)
-   g.box(f,x-1,1.6,.04,3,3.2,.1,side>0?orange:teal)
-   number(g,frame(f,[x-1.26,1.9,.12]),1.36,ivory)
-   for(let i=0;i<9;i++)g.box(f,x+1+i*.32,1.5,.055,.13,3,.18,0xbc8151)
-   g.box(f,x-1,.35,.12,3,.12,.06,ivory)
-   g.rod(f,[x-2,h,-1],[x-2,h+3,-1],.045,steel)
-   g.box(f,x-1.3,h+2.48,-1,1.4,.75,.07,orange)
-  }
-  g.box(f,0,.13,.08,2*D,.26,.16,steel)
-  for(let i=0;i<7;i++)tree(...pos(f,[-4.6+random()*4,0,-1-random()*2]),4+random()*3)
-  for(let i=0;i<4;i++)tree(...pos(f,[9.1+random()*4,0,-1-random()*3]),5+random()*3)
-  // Slatted canopy
-  g.box(f,3,3.27,.72,9,.18,.14,dark)
-  for(let i=0;i<19;i++)g.box(f,-1.5+i*.50,3.42,.3,.23,.15,1.02,0xc38b57)
-  for(const i of [-1,7])g.bar(f,[i,2.16,0],[i,3.27,.72],.13,.13,dark)
-  for(let i=1-D;i<D;i+=2)g.box(f,i,.005,1.4,1.02,.008,.08,ivory)
- }
- // Floor graphics keep the navigable lanes readable at a glance.
- if(portSide){
-  for(const side of [-1,1]){
-   const z=side*1.12+3.48
-   box(0,.017,z,W*2,.008,.092,orange)
-   for(let j=-10;j<=10;j++)box(j*2,.006,side*5.7,.85,.009,.058,ivory)
-   for(const x of [-10.94,10.94]){
-    box(x+side*.65,.005,0,.12,.008,D*2,0x4f565d)
-    box(x+side*.65,.013,0,.055,.007,D*2-.04,0x969ca3)
-   }
-   for(const s of [-1,1]){
-    // Overhead transfer beams span the active lanes, well above jump height.
-    const z=s*6.85
-    g.box(I,side*(W+.62),4.12,z,1.22,8.24,1.25,orange)
-    g.bar(I,[side*W,5.1,z],[side*(W-3),8.02,z],.45,.6,orange)
-    g.box(I,side*(W-3),8.2,z,2,.95,1.56,dark)
-   }
-  }
-  for(const s of [-1,1]){
-   const z=s*6.85
-   for(const h of [8,9])box(0,h,z,2*W+2,.22,1.4,orange)
-   for(let j=-W;j<W;j++)g.bar(I,[j,8.5+(j%2?.48:-.48),z],[j+1,8.5+(j%2?-.48:.48),z],.15,1.02,orange)
-   box(s*7,7.6,z,3.1,.61,1.68,dark)
-   for(const j of [-1,1])box(s*7+j*.8,6.84,z,.05,1.1,.05,steel)
-   box(s*7,6.26,z,2.63,.25,.51,orange)
-  }
-  for(let j=-9;j<=9;j++){
-   g.box(frame(I,[j*.42,.013,-7.8],.51),0,0,0,.16,.009,.95,orange)
-  }
- }else if(alpine){
-  // Ski run markings and an overhead return-station pulley.
-  for(const s of [-1,1]){
-   for(let j=-7;j<=7;j++){
-    box(s*8.26,.008,2*j,.102,.009,1.43,teal)
-    box(s*8.51,.008,2*j,.054,.009,1.43,ivory)
-   }
-   const x=s*10.14,z=s*17.75
-   box(x+s*2.62,4.74,z,.45,10.96,.55,dark)
-   box(x,10.39,z,5.75,.38,.5,orange)
-   for(const k of [-1,1]){
-    g.bar(I,[x+s*2.62,8.58,z],[x+s*1.52,10.39,z+k*.14],.17,.17,dark)
-    g.rod(I,[x+k*1.06,10.32,z-.32],[x+k*1.06,10.32,z+.32],.35,steel,12)
-   }
-   for(let j=-4;j<=4;j++){
-    const point=frame(I,[s*2,.009,j*3],0)
-    g.box(frame(point,[s*.23,0,0],s*.58),0,0,0,.115,.009,.91,ivory)
-   }
-  }
- }else{
-  // Mooring lines and two stone arcades over the island side lanes.
-  for(const s of [-1,1]){
-   const a=frame(I,[s*W,0,0],-s*PI/2)
-   for(let j=0;j<3;j++){
-    const x=9+j*2.75
-    for(let k=0;k<11;k++){
-     const stone=(r,b)=>[x+r*cos(b),2+r*sin(b)]
-     const l=k*PI/11+.004,r=(k+1)*PI/11-.004
-     g.prism(frame(a,[0,0,-.36]),[stone(1.14,l),stone(1.61,l),stone(1.61,r),stone(1.14,r)],.96,k%2?0xbfae8b:0xdfcfa8)
-    }
-   }
-   for(let j=-6;j<=6;j++)box(j*2.38,.005,s*(D-2.2),1.45,.007,.064,teal)
-  }
- }
- // Painted perimeter lanes and small distance ticks are static geometry.
- for(const s of [-1,1]){
-  box(s*(W-1.02),.009,0,.07,.009,2*D-1,0xb3b8b5)
-  for(let j=-7;j<=7;j++){
-   box(s*(W-1.21),.007,j*2,j%3?.16:.32,.008,.048,steel)
-   box(j*2,.009,s*(D-1.38),.045,.007,j%3?.15:.31,steel)
-  }
-  for(let j=0;j<6;j++){
-   const marker=frame(I,[s*(10.8+j*.28),.012,s*(D-.75)],.48)
-   g.box(marker,0,0,0,.115,.006,.69,orange)
-  }
- }
- // Silhouette-changing high walls and vaultable cargo.
- cover.forEach(([x,z,w,d,h,high,cut,style],i)=>{
-  const c=i%2?teal:orange
-  const f=frame(I,[x,0,z])
-  if(style||arenaId){
-   landmark(g,f,w,d,h,cut||0,style||(portSide?'freight':'lodge'),i,high)
-   return
-  }
-  g.box(f,0,(h+.015)/2,0,w,h-.275,d,h>2?(portSide?0x596c80:ivory):0x526978,.04)
-  g.box(f,0,.095,0,w+.04,.18,d+.04,dark,.02)
-  g.box(f,0,h-.065,0,w+.05,.13,d+.05,h>2?c:0x8da0a3,.025)
-  for(let j=0;j<4;j++){
-   const a=j%2?d:w,b=j%2?w:d
-   const side=frame(f,O,j*PI/2),p=frame(side,[0,0,b/2+.014])
-   if(h>2){
-    if(portSide)for(let k=0;k<6;k++)g.box(p,a*(k*.084-.095),h*.53,.01,.06,h-.8,.044,dark)
-    if(alpine)g.box(p,0,h-.12,.018,a+.05,.15,.09,0xf5fdff)
-    g.box(p,-a*.32,h*.51,0,a*.32,h-.38,.03,c)
-    emblem(g,frame(p,[-a*.35,h*.56,.029]),a*.215,ivory)
-    for(let k=0;k<3;k++)g.box(p,a*.32,.48+k*.127,0,.5,.055,.04,steel)
-    g.box(p,0,h-.32,0,a,.026,.02,c)
-   }else{
-    g.box(p,0,h*.515,0,a-.28,h-.49,.025,0x304755,.07)
-    for(let u=-a/2+.30;u<a/2-.24;u+=.22)g.box(p,u,h*.514,.008,.082,h-.54,.035,steel)
-    for(const u of [-1,1])g.box(p,(a/2-.15)*u,h/2,.02,.12,h-.14,.047,0x9eafb0)
-    if(high){
-     g.box(p,0,h*.55,.043,.66,.56,.036,0x172838)
-     for(const y of [.71,.90])for(const k of [-1,1])
-      g.box(frame(p,[k*.108,y,.067],0,0,-k*.48),0,0,0,.275,.075,.016,0xffcf36)
-     g.box(p,0,h-.065,.027,a-.3,.064,.018,0xffcf36)
-    }else{
-     g.box(p,0,h*.58,.04,.56,.32,.03,c,.025)
-     emblem(g,frame(p,[-.042,h*.5,.063]),.28,ivory)
-    }
-   }
-   for(const u of [-1,1]){
-    g.box(p,u*(a/2-.21),.009,.18,.64,.009,.055,c)
-   }
-  }
- })
- buildCrossings(g)
- // Two signs on the inward-facing perimeter. Use the unused gap above the
- // central shutter at the port and the blank plaster on the other two maps.
- const signs=[-1,1].map(side=>{
-  const wall=frame(I,[side*W,0,0],-side*PI/2)
-  return frame(wall,portSide?[0,4.55,.014]:alpine?[0,1.1,.014]:[-2.55,1.16,.014])
- })
- // A flat sign needs only two triangles for the impact and visibility tests.
- const beforeSigns=g.n
- for(const f of signs)g.face([[-1.88928,-.511,0],[1.88928,-.511,0],[1.88928,.511,0],[-1.88928,.511,0]].map(v=>pos(f,v)),dark)
- indexSurfaces(g,surfaceStart)
- g.n=beforeSigns
- for(const f of signs)g.part(f,wallWordmark)
+ if(arenaId===1)return buildDock(g)
+ const env=landscape(g,arenaId===2)
+ if(arenaId===2)buildBoztepe(g,env)
+ else buildAretias(g,env)
 }
-const rotor=cached(g=>{
- for(let j=0;j<3;j++){
-  const f=frame(I,O,0,0,2*PI*j/3)
-  g.prism(f,[[-.14,0],[.16,0],[.28,1.1],[-.14,4.65],[-.29,4.63],[-.22,.7]],.115,ivory)
-  g.box(f,-.19,4.37,.005,.185,.21,.14,orange)
- }
- g.rod(I,[0,0,0],[0,0,.53],.34,ivory,10,.13)
-})
-function outdoors(g,t){
- if(arenaId===2){
-  for(let j=0;j<4;j++){
-   const u=(t*.036+j/4)%1,x=24*u-11,z=42*u-21
-   g.box(I,x,9.36,z,.09,1.3,.09,dark)
-   g.box(I,x,7.9,z,2,1.94,1.64,orange,.35)
-   g.box(I,x,8.22,z,2.02,.88,1.66,0x224364,.17)
+// Keep a compact snapshot per visited map. The renderer and the raycaster
+// must select their respective geometry together, including during retries.
+const arenaMeshes=[]
+function currentArenaMesh(){
+ let item=arenaMeshes[arenaId]
+ if(!item){
+  // Draw the court before distant scenery. Deferred sky and sea pixels
+  // can then fail the depth test without shading the whole framebuffer.
+  const mesh=new Mesh()
+  buildArena(mesh)
+  const v=mesh.data(),data=new Float32Array(v.length)
+  let start=0
+  for(const [lo,hi] of [[mesh.court,v.length],[mesh.horizon,mesh.court],[0,mesh.horizon]]){
+   data.set(v.subarray(lo,hi),start)
+   start+=hi-lo
   }
-  return
+  item=arenaMeshes[arenaId]={data,vertices:surfaceVertices,batches:surfaceBatches}
  }
- if(!arenaId)for(const [x,y,z,h] of turbines)g.part(frame(I,[x,y+h,z+.55],0,0,t*.42+x),rotor)
- for(let i=0;i<8;i++){
-  const a=i*3.62+t*.076,f=frame(I,[sin(a)*34,8+3*sin(i*8),-30+cos(a)*8],0,0,.17*sin(a))
-  for(const s of [-1,1])g.bar(f,[0,0,0],[s*.46,.1+.15*sin(3*t+i),.12],.05,.087,steel)
- }
+ surfaceMap=arenaId
+ surfaceVertices=item.vertices
+ surfaceBatches=item.batches
+ return item.data
+}
+function outdoors(g,t){
+ if(arenaId!==1)siteFlag(g,t,arenaId===2)
+ if(arenaId===2)liftTraffic(g,t)
+ else coastalTraffic(g,t,!arenaId)
 }
 
 // Only static, playable surfaces are indexed. The GPU and the hit test use
 // identical vertices, including the small gaps between rail bars and vents.
 let surfaceMap=-1,surfaceVertices,surfaceBatches=[]
 function indexSurfaces(g,first){
+ g.court=first
  surfaceMap=arenaId
  surfaceVertices=g.v.slice(first,g.n)
  surfaceBatches=[]
@@ -636,7 +313,7 @@ function indexSurfaces(g,first){
  }
 }
 function surfaceHit(o,d){
- if(surfaceMap!==arenaId)cached(buildArena)
+ if(surfaceMap!==arenaId)currentArenaMesh()
  const v=surfaceVertices,[dx,dy,dz]=d
  let best=70,index=-1
  for(const b of surfaceBatches){
@@ -677,119 +354,4 @@ function footprint(w,d,c=0){
  const a=w/2,b=d/2
  return c?[[-a+c,b],[a-c,b],[a,b-c],[a,c-b],[a-c,-b],[c-a,-b],[-a,c-b],[-a,b-c]]:
   [[-a,b],[a,b],[a,-b],[-a,-b]]
-}
-function landmark(g,f,w,d,h,cut,style,i,high){
- const outline=footprint(w,d,cut),snow=0xeefaff,red=0xda3a23,pine=0x70462f
- const freight=style==='freight',stone=style==='ruin'||style==='ashlar',drum=style==='drum',relay=style==='relay'
- const accent=freight?[0xc8462e,0x19536b,0x247d7d,0xc97827][i%4]:drum?0xf1ae26:relay?red:teal
- function tier(y,t,c,scale=1){
-  const bottom=outline.map(([x,z])=>pos(f,[x*scale,y,z*scale]))
-  const top=outline.map(([x,z])=>pos(f,[x*scale,y+t,z*scale]))
-  g.face(top,c)
-  for(let k=0;k<top.length;k++){
-   const j=(k+1)%top.length
-   g.face([bottom[k],bottom[j],top[j],top[k]],c)
-  }
- }
- if(cut){
-  tier(0,h-.12,drum?0x333d47:relay?0x314965:0xebe4ca)
-  tier(0,.16,dark,1.008)
-  tier(h-.12,.12,relay?snow:drum?0xda9850:teal,1.009)
-  tier(h-.26,.11,high?0xffc832:accent,1.003)
-  if(drum){
-   for(let k=0;k<3;k++)tier(.15+k*(h-.42)/3,.052,0x937252,1.006)
-   for(const [j,r] of [.72,.58,.32,.17].entries()){
-    const y=h+j*.005
-    g.rod(f,[0,y,0],[0,y+.005,0],r,j%2?steel:dark,16)
-   }
-  }else{
-   const r=min(w,d)*.34
-   g.rod(f,[0,h,0],[0,h+.006,0],r,steel,16)
-   g.rod(f,[0,h+.006,0],[0,h+.01,0],r-.09,relay?0xb6d1e2:ivory,16)
-   for(const k of [-1,1])g.box(f,0,h+.014,0,k<0?.17:r,.006,k<0?r:.17,accent)
-  }
- }else{
-  // The core ends at the underside of the cap. Only the cap reaches h.
-  g.box(f,0,(h+.02)/2,0,w,h-.26,d,stone?0x847967:freight?accent:style==='lodge'?pine:dark)
-  g.box(f,0,h-.06,0,w+.04,.12,d+.04,stone?0xddd2ac:arenaId===2?snow:steel)
-  g.box(f,0,.07,0,w+.05,.14,d+.05,dark)
- }
- for(let k=0;k<outline.length;k++){
-  const [x,z]=outline[k],[u,v]=outline[(k+1)%outline.length]
-  const a=hypot(x-u,z-v),side=frame(f,[(x+u)/2,0,(z+v)/2],atan2(z-v,u-x))
-  const panel=(x,y,width,height,color,depth=.028,offset=.004)=>g.box(side,x,y,offset+depth/2,width,height,depth,color)
-  if(stone){
-   const rows=Math.round(h/.43),step=(h-.18)/rows
-   for(let row=0;row<rows;row++){
-    const cols=Math.ceil(a/1.25)+row%2
-    for(let j=0;j<cols;j++)panel(a*((j+.5)/cols-.5),.08+(row+.5)*step,a/cols-.02,step-.02,[0xc5b693,0xb3a888,0xd1c4a3,0xbfae8c][(i+row*3+j)%4],.046)
-   }
-   if(a>2.3){
-    panel(-a*.28,h/2,.61,h-.14,teal,.026,.052)
-    panel(-a*.28,h*.77,.62,.064,0xe9bf63,.015,.08)
-    emblem(g,frame(side,[-a*.28-.04,h*.49,.085]),.42,ivory)
-   }
-  }else if(freight){
-   for(const s of [-1,1])panel(s*(a/2-.08),h/2,.14,h-.024,dark,.074)
-   if(a>4){
-    const count=Math.floor(a/.31)
-    for(let j=1;j<count;j++)panel(a*(j/count-.5),h/2,.12,h-.34,accent,.068)
-    panel(-a*.245,h*.56,1.46,1.18,dark,.025,.075)
-    emblem(g,frame(side,[-a*.245-.12,h*.43,.106]),.99,0xffc242)
-    for(let j=0;j<4;j++)panel(a*.33,.43+j*.11,.64-j*.07,.055,ivory,.012,.08)
-   }else{
-    panel(0,h/2,.055,h-.22,dark)
-    for(const s of [-1,1]){
-     for(let j=0;j<4;j++)panel(s*a*.23,h*(.2+j*.2),a*.39,.055,dark)
-     for(const dx of [.11,.35]){
-      panel(s*a*dx,h/2,.049,h-.22,0xc8cbd0,.05,.045)
-      panel(s*a*dx,h*.44,.23,.065,steel,.04,.098)
-     }
-    }
-    panel(a*.26,h*.76,.37,.24,0xffca47,.02,.1)
-   }
-  }else if(style==='pallet'){
-   for(let j=0;j<4;j++)panel(0,.12+(h-.22)*(j+.5)/4,a-.06,(h-.22)/4-.018,0xb97a41)
-   for(const s of [-1,1]){
-    panel(s*a*.29,h/2,.12,h,0x243441,.045,.034)
-    if(k===0)g.box(f,s*.29*w,h+.004,0,.12,.020,d,dark)
-   }
-   panel(0,h/2,.54,.26,ivory,.02,.04)
-   for(let j=-3;j<=3;j++)panel(j*.046,h/2,.021,.16,dark,.012,.065)
-  }else if(style==='lodge'){
-   for(let j=0;j<8;j++)panel(0,.15+j*.17,a-.02,.143,0xb47140,.028,.001)
-   panel(0,h-.63,a-.09,.86,0x163348,.032,.008)
-   panel(0,h-.39,a-.09,.32,0x315879,.015,.042)
-   for(let j=-1;j<=1;j++)panel(j*a*.31,h-.63,.076,.88,steel,.05,.035)
-   panel(0,h-1.13,a+.05,.14,red,.067,.01)
-   for(const s of [-1,1])panel(s*(a/2-.08),h/2,.135,h-.09,0x23364a,.085,.014)
-   panel(-a*.28,.73,.91,.89,red,.045,.038)
-   panel(-a*.28,.73,.18,.62,snow,.013,.085);panel(-a*.28,.73,.62,.18,snow,.013,.085)
-  }else if(style==='rescue'){
-   panel(0,h/2,a-.14,h-.26,0xe14b26,.05)
-   for(let j=0;j<Math.floor(a/.58);j++){
-    const t=(j+.5)*.55-a/2+.13
-    g.box(frame(side,[t,h*.52,.061],0,0,-.45),0,0,0,.17,h*.62,.018,snow)
-   }
-   for(const s of [-1,1])panel(s*(a/2-.12),h/2,.17,h,steel,.04,.064)
-   if(high)panel(0,h-.17,a,.084,0xffd33b,.015,.10)
-  }else if(drum){
-   panel(0,h/2,.12,h-.1,accent,.044,.023)
-   panel(0,h/2,.18,.22,steel,.025,.07)
-   if(k%2===0)for(const s of [-1,1])panel(s*.34,h-.1,.18,.12,dark,.065)
-  }else{
-   panel(0,(h-.12)/2,a-.1,h-.46,relay?0xe1eef8:0xf1ecd9)
-   if(k%2){
-    panel(0,h*.47,a*.76,h-.54,relay?0x31557b:teal,.022,.036)
-    for(let j=-1;j<=1;j++)panel(0,h*.46+j*.095,a*.48,.038,0x1b313f,.015,.064)
-   }else if(relay){
-    panel(0,h*.46,.42,.42,red,.026,.04)
-    panel(0,h*.46,.28,.09,snow,.02,.08);panel(0,h*.46,.09,.28,snow,.02,.08)
-    if(h>1.8)panel(0,h*.73,a-.02,.33,0x172f48,.04,.034)
-   }else{
-    panel(0,h*.46,.65,h-.32,teal,.023,.038)
-    emblem(g,frame(side,[-.05,h*.4,.068]),.46,ivory)
-   }
-  }
- }
 }

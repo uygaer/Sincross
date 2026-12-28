@@ -217,7 +217,10 @@ function spreadRadius(p){
  const burst=(side?.42:p.slot===3?.9:.72)*p.heat*mix(1,.55,duck)
  const movement=(side?1.99:2.33)*p.instability
  const jump=p.ground?.81*p.landing:3.98+.36*clamp(abs(p.vy)/liftSpeed)
- return tan(rad*((rest+burst)*mix(1,.53,p.ads)+movement*mix(1,.74,p.ads)+jump))
+ // A settled first shot uses the reticle ray. Movement, recoil and
+ // the separate pellet pattern still contribute their normal dispersion.
+ const zero=phase(p.ads,.75,.98)
+ return tan(rad*((rest*(1-zero)+burst)*mix(1,.53,p.ads)+movement*mix(1,.74,p.ads)+jump))
 }
 function shotVector(p,cam,random){
  const radius=spreadRadius(p)

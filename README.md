@@ -2,7 +2,7 @@
 
 **A single-player FPS about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v0.14.2** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v0.14.2/Sincross-v0.14.2.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v1.0** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.0/Sincross-v1.0.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
@@ -17,7 +17,7 @@ Download the HTML build from the latest release and open it in a desktop browser
 
 **Language** · Turkish is the default. Select **EN** in the main menu to switch to English or **TR** to switch back. You can also use **Settings → General → Language** while paused. The change takes effect immediately. Your browser remembers your choice when local storage is available.
 
-For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play**. Take the stairs on the right, follow the yellow edges across the container roofs, then drop into the lane below. Try the same route in **Assault** with bots returning fire.
+For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play**. Explore the expanded routes, cover positions and vertical traversal in the redesigned arenas. Try the same routes in **Assault** with bots returning fire.
 
 | Mode | Objective |
 | --- | --- |

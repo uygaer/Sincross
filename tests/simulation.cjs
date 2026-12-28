@@ -2,9 +2,9 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const source=['geometry','arena','models','modes','tactics','simulation','death','controls'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
-const api=new Function(source+'\nreturn {Match,sprintSpeed,defaults,trace,rayBox,movement,cover,rng,capacity,roundTime,spawns,grid,inside,barrier,player,slideMove,gear,eyePos,cameraOf,remap,actionFor,factoryKeys}')()
-const {Match,sprintSpeed,defaults,trace,movement,cover,rng,capacity,spawns,inside,player,slideMove}=api
+const source=['geometry','arena','landscape','aretias','dock','boztepe','models','modes','tactics','simulation','death','controls'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
+const api=new Function(source+'\nreturn {Match,sprintSpeed,defaults,trace,rayBox,movement,cover,limits,rng,capacity,roundTime,spawns,grid,inside,barrier,player,slideMove,gear,eyePos,cameraOf,remap,actionFor,factoryKeys}')()
+const {Match,sprintSpeed,defaults,trace,movement,cover,limits,rng,capacity,spawns,inside,player,slideMove}=api
 const match=new Match({...defaults},()=>{},rng(22))
 let passed=0
 function test(name,fn){fn();console.log('PASS',name);passed++}
@@ -99,8 +99,8 @@ test('peek cannot enter wall or exit court',()=>{
  const p=player()
  Object.assign(p,{x:-4.68,z:7,peek:-1})
  assert(eyePos(p)[0]>=-4.876)
- Object.assign(p,{x:19.68,z:7,peek:1})
- assert(eyePos(p)[0]<=19.86)
+ Object.assign(p,{x:limits[0]-.32,z:7,peek:1})
+ assert(eyePos(p)[0]<=limits[0]-.14)
 })
 test('toggle direction and pause reset',()=>{
  match.reset('warmup');match.options.togglePeek=true
@@ -199,7 +199,7 @@ test('strafe with A/D steers without killing forward motion',()=>{
  }
 })
 test('a wall removes only the blocked component in flight',()=>{
- const p=Object.assign(player(),{x:19.67,y:.6,vx:4,vz:-6,ground:false})
+ const p=Object.assign(player(),{x:limits[0]-.33,y:.6,vx:4,vz:-6,ground:false})
  movement(p,new Set(),false,1/120)
  assert.equal(p.vx,0);assert.equal(p.vz,-6)
 })

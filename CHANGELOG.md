@@ -1,3 +1,28 @@
+# Sincross+ v1.0 — Major Update
+
+### Maps & Environments
+
+- Completely redesigned Aretias, Mendirek and Boztepe.
+- Expanded playable areas and added new routes and cover positions.
+- Added location-inspired architecture, environmental details and animated scenery.
+- Improved lighting, atmospheric fog, shadows and material quality.
+- Added unique ambient soundscapes for each arena.
+
+### Weapons & Animations
+
+- Reworked ADS positioning for MP7A1, GX-9 and Showgun.
+- Improved weapon FOV and aiming transitions.
+- Redesigned the Showgun sprint animation.
+- Corrected sight alignment and red dot positioning across multiple weapons.
+
+### Gameplay
+
+- Improved ADS accuracy and muzzle alignment.
+- Updated collision geometry and bot navigation for redesigned arenas.
+- Verified movement, vaulting and Parkour compatibility across all maps.
+
+---
+
 # Sincross+ v0.14.2
 
 ### Visuals

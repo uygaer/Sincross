@@ -14,6 +14,11 @@ require('./core.cjs')(()=>{
    [2,[[4.05,-13.82,0],[-13.94,-13.82,3.2],[-13.94,-5.4,0]]],
    [2,[[-11.65,-11.5,0],[-11.65,-15.85,0]]]
   ]
+  // Traverse both expanded outer lanes, turning along the shore on foot.
+  for(const id of [0,2])for(const side of [-1,1]){
+   const x=side*(arenas[id].size[0]-.81)
+   paths.push([id,[[x,-18.93,0],[x,0,0],[x,18.93,0],[0,18.93,0]]])
+  }
   for(const [id,points] of paths){
    const m=new Match({...defaults,arena:id,bots:0},()=>{},rng(31))
    m.reset('warmup')
