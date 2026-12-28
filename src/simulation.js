@@ -29,7 +29,7 @@ const butterflyContacts=[
 const gear=[
  {name:'MP7A1',selectable:true,max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
  {name:'GX-9',singleOnly:true,max:12,load:92/60,empty:107/60,draw:.55,delay:.172,damage:56,headDamage:88},
- {name:'KARAMBIT FADE',max:0,load:0,draw:.365,delay:.388,damage:50,headDamage:80},
+ {name:'KELEBEK',max:0,load:0,draw:butterflyDraw,delay:butterflySwing,damage:50,headDamage:80},
  {name:'UZO',selectable:true,max:32,load:uzoTactical,empty:uzoEmpty,draw:1.09,delay:.075,damage:24,headDamage:60},
  {name:'SHOWGUN',max:7,load:sgDuration(1),empty:sgDuration(7),draw:15/24,delay:.56,damage:23,headDamage:32}
 ]
@@ -42,21 +42,13 @@ function uzoDrawFrame(t){
  const opening=max(0,1-x/uzoContact),finish=max(0,(x-.55)/.54)
  return 16.5+53.125*(x-uzoContact)+(53.125*uzoContact-16.5)*opening*opening-3.3*finish*finish
 }
-const drawTime=(slot,o)=>slot===2&&o.butterfly?butterflyDraw:gear[slot].draw
-const spinDuration=3.75,fallTime=.46
-const inspectTime=slot=>slot===3?6.6:slot===4?2.5:slot===2?spinDuration:2.8
-// Extra blade presentation time follows the catch, never slowing the flip.
-const spinClock=remaining=>{
- const t=spinDuration-clamp(remaining,0,spinDuration)
- if(t<1.16)return t/2.75
- if(t>3.22)return (t-1)/2.75
- const x=(t-1.16)/2.06
- return (t-x*x*(3-2*x))/2.75
-}
+const drawTime=slot=>gear[slot].draw
+const fallTime=.46
+const inspectTime=slot=>slot===3?6.6:slot===4?2.5:slot===2?butterflyDisplay:2.8
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,sandGlove:false,arena:0,stationary:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
+const defaults={sandGlove:true,arena:0,stationary:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -631,7 +623,7 @@ class Match{
   if(p.slot!==2&&!p.equip&&!p.reload&&!p.check&&!p.fireCD&&!this.aim&&!this.fire){
    p.check=inspectTime(p.slot)
   }
-  if(p.slot===2&&!p.equip&&!p.slash&&!p.spin){p.spin=this.options.butterfly?butterflyDisplay:spinDuration}
+  if(p.slot===2&&!p.equip&&!p.slash&&!p.spin){p.spin=butterflyDisplay}
  }
  cycleWeapon(step){
   const p=this.p
@@ -656,7 +648,7 @@ class Match{
   p.check=p.burstIndex=p.recoilSide=p.kickSide=p.heat=p.reload=p.kick=p.recoil=p.flash=p.spin=p.slash=p.buffer=0
   p.bfIdle=p.selector=p.uzoAim=p.uzoRun=p.uzoWalk=p.uzoCycle=0;p.uzoOut=0
   p.aimCue=false
-  p.equip=drawTime(slot,this.options)
+  p.equip=drawTime(slot)
   p.settle=p.interrupt=p.rigShot=p.rigWalk=p.rigRun=0;p.lastShot=false
   p.contact=p.runRecovery=p.fireCD=0;this.tap=false
   this.emit(slot===2?'drawKnife':slot===0?'mpLift':slot===1?'gxLift':'switch')
@@ -704,10 +696,10 @@ class Match{
    s.shots++;p.fireCD=item.delay;p.buffer=0
    if(blade){
     p.cutFrom=p.spin;p.spin=0
-    p.slash=p.fireCD=this.options.butterfly?butterflySwing:item.delay
+    p.slash=p.fireCD=butterflySwing
     this.emit('swipe')
     // Resolve reach and cover at blade contact, not on button down.
-    if(this.options.butterfly){p.swingMoving=moving;p.contact=butterflyContact;return}
+    p.swingMoving=moving;p.contact=butterflyContact;return
    }else p.runRecovery=max(.66,item.delay+.21)
   }
   let {target:b,critical,distance,end,surface}=trace(o,dir,this.bots)
@@ -797,7 +789,7 @@ class Match{
     if(triple)this.emit('triple')
     const points=(critical?150:100)+min(5,s.chain-1)*25+bonus
     s.score+=points;this.kill=.93
-    this.notice={label:triple?'ÜÇLÜ SERİ':blade?(this.options.butterfly?'KELEBEK':item.name):critical?'KAFA VURUŞU':'ÖLDÜRME',points}
+    this.notice={label:triple?'ÜÇLÜ SERİ':blade?item.name:critical?'KAFA VURUŞU':'ÖLDÜRME',points}
     b.collapse=(s.kills-1)%3
     b.fade=fallTime;b.firePose=0;b.wait=.73+this.random()*.41;b.wind=0
     this.emit(critical?'head':'kill')
@@ -1114,7 +1106,7 @@ class Match{
   // Hold a stable firing pose between taps. Only the viewmodel recovers.
   p.runRecovery=max(0,p.runRecovery-dt)
   const carryWeight=1-phase(p.runRecovery,0,.22)
-  if(p.slot===2&&this.options.butterfly)p.bfIdle+=max(0,dt-p.equip)
+  if(p.slot===2)p.bfIdle+=max(0,dt-p.equip)
   if(p.slot===3){
    const active=this.aim&&!p.equip&&!p.reload&&!p.selector&&!p.stow&&!p.mantle
    p.uzoOut=chase(p.uzoOut,active?0:1,24,dt)
@@ -1221,7 +1213,7 @@ class Match{
    this.shoot()
    if(p.fireCD){p.fireCD-=carry;if(p.slot===4)p.rigShot=p.fireCD}
   }
-  if(p.slot===2&&this.options.butterfly&&p.spin&&!p.mantle){
+  if(p.slot===2&&p.spin&&!p.mantle){
    for(const [at,cue] of butterflyContacts){
     const remaining=butterflyDisplay-at
     if(spinBefore>remaining&&p.spin<=remaining)this.emit(cue)

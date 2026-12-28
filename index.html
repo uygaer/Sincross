@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincross 1.2.2 · Aretias</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas><div id="criticalEdge" aria-hidden="true"></div><canvas id="hud" hidden></canvas>
+<div id="front">
+ <header>
+  <svg viewBox="0 0 56 40" aria-hidden="true"><path fill="currentColor" d="M17 2H54L47 11H23L19 16H40L24 38H1L8 29H19L22 25H0Z"/><path fill="white" d="M44 19H50V25H56V31H50V37H44V31H38V25H44Z"/></svg>
+  <span>UYGAER</span><i></i><small>FPS &nbsp; / &nbsp; 1.2.2</small>
+  <div id="languageBar" role="group" aria-label="Dil"><button id="langTR" lang="tr" aria-label="Türkçe" aria-pressed="true">TR</button><span aria-hidden="true">/</span><button id="langEN" lang="en" aria-label="English" aria-pressed="false">EN</button></div>
+  <button id="full" title="Tam ekran" aria-label="Tam ekran"><span id="fullText">TAM EKRAN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+ </header>
+ <main id="home">
+  <div class="eyebrow"><i></i> <span id="where">ARETIAS</span> &nbsp; / &nbsp; <span>ANTRENMAN ARENASI</span></div>
+  <h1>SIN<span>CROSS</span><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M19 2h10v17h17v10H29v17H19V29H2V19h17Z"/><path fill="#ff642a" d="M20 20h8v8h-8Z"/></svg></h1>
+  <nav class="modes" aria-label="Oyun modu">
+   <button id="survival"><svg viewBox="-2 0 28 24" aria-hidden="true"><path d="M12 2 3 5v7q2 7 9 10 7-3 9-10V5zM8 11l4-4 4 4m-8 5 4-4 4 4"/></svg>SURVIVAL</button>
+   <button id="blitz"><svg viewBox="-2 0 28 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></svg>AKIN</button>
+   <button id="warmup"><svg viewBox="-2 0 28 24" aria-hidden="true"><path d="M12 12C8 6 7 6 5 6a6 6 0 0 0 0 12c3 0 5-3 7-6s4-6 7-6a6 6 0 0 1 0 12c-2 0-3 0-7-6"/></svg>ISINMA</button>
+   <button id="reflex"><svg viewBox="-2 0 28 24" aria-hidden="true"><path d="M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>REFLEX</button>
+   <button id="parkour"><svg viewBox="-2 0 28 24" aria-hidden="true"><path d="m3 18 8-13h4L7 18zm10 0 7-11m-2 11 4-6"/></svg>PARKOUR</button>
+  </nav>
+  <div class="modeLine">
+   <div class="modeInfo">
+    <span id="modeTag">SURVIVAL</span>
+    <div id="times" hidden role="group" aria-label="Akın süresi">
+     <button id="time60" aria-label="60 saniye">60</button><button id="time90" class="chosen" aria-label="90 saniye">90</button><button id="time120" aria-label="120 saniye">120</button><small>SN</small>
+    </div>
+    <span id="ruleTag"></span>
+   </div>
+   <div class="botSlot">
+    <div id="botPicker" hidden role="group" aria-label="Bot sayısı">
+     <button id="botLess" aria-label="Bot sayısını azalt">−</button>
+     <output id="botCount" aria-live="polite"></output>
+     <button id="botMore" aria-label="Bot sayısını artır">+</button>
+    </div>
+   </div>
+  </div>
+  <div class="summary" id="desc" aria-live="polite">
+   <strong id="modeLead">Tek canla 8 aşamayı tamamla.</strong>
+   <details id="howTo"><summary>Nasıl oynanır</summary>
+    <span id="modeDetail">İki botla başla, her aşamada bir bot daha gelir. Öldürme başına +10 can, aşamalar arasında +20 can kazan.</span>
+   </details>
+  </div>
+  <div class="actions">
+   <button class="primary" id="start">OYNA <svg viewBox="0 0 36 24"><path d="M1 12h31m-10-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+   <button class="outline" id="configure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.6 2.1 1.2 2.6-.7 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.7-2.6-2.1-1.2-2.6.7-2-3.5 1.9-1.9v-3L2.6 8.6l2-3.5 2.6.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.5"/></svg>AYARLAR</button>
+  </div>
+  <div id="record"></div>
+ </main>
+ <div class="mapPicker" role="group" aria-label="Arena seçimi">
+  <svg id="plan" viewBox="-19 -17 38 34" aria-hidden="true"></svg>
+  <div><small id="mapCount"></small><strong id="mapName"></strong><span id="zone"></span></div>
+  <button id="prevMap" aria-label="Önceki arena">‹</button>
+  <button id="nextMap" aria-label="Sonraki arena">›</button>
+ </div>
+ <footer><span><b id="moveHint">W A S D</b> Hareket</span><span><b id="peekHint">C E</b> Eğil</span><span><b id="slotsHint">1 2 3 4 5</b> Ekipman</span><span><b id="sprintHint">SHIFT</b> Koş</span><span><b id="duckHint">L CTRL</b> Çömel</span><span><b id="slideHint">V</b> Kay</span><span><b>ESC</b> Menü</span>
+ <aside><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span id="mapFooter">ARETIAS</span></aside></footer>
+</div>
+<div id="shade" hidden>
+ <section id="settings" hidden>
+  <div class="eyebrow"><i></i> SINCROSS</div>
+  <nav><button id="tabGeneral">GENEL</button><button id="tabKeys">TUŞ ATAMALARI</button><button id="tabSight">NİŞANGAH</button><button id="tabSkins">SKİNLER</button></nav>
+  <div id="general">
+  <label>Dil <select id="language"><option value="tr" lang="tr">Türkçe</option><option value="en" lang="en">English</option></select></label>
+  <div id="sliders"></div>
+  <div id="motionRow">
+   <label for="motionBlur">Hareket bulanıklığı</label>
+   <input type="range" id="blurAmount" min="0" max="100" step="1" aria-label="Bulanıklık miktarı">
+   <output for="blurAmount" id="blurValue"></output>
+   <input type="checkbox" id="motionBlur">
+  </div>
+  <label>Otomatik tam ekran <input type="checkbox" id="autoFull"></label>
+  <label>Bot zorluğu <select id="difficulty"><option>Normal</option><option>Rekabetçi</option></select></label>
+  <label>FPS, kare süresi ve hız <input type="checkbox" id="fps"></label>
+  <fieldset id="training">
+   <legend>Antrenman Seçenekleri</legend>
+   <small>Yalnızca Isınma’da aktiftir. Diğer oyun modlarında çalışmaz.</small>
+   <div>
+    <label>Sınırsız mermi <input type="checkbox" id="unlimited"></label>
+    <label>Botlar sabit dursun <input type="checkbox" id="stationary"></label>
+   </div>
+  </fieldset>
+  </div>
+  <div id="skins" hidden>
+  <label>Eldiven <select id="sandGlove"><option>Gri</option><option>Kum</option></select></label>
+  <details id="modelCredits">
+   <summary>MODEL KAYNAKLARI</summary>
+  <div class="artCredit"><a href="https://sketchfab.com/3d-models/mp7a1-animations-0a55689855594f2496c2debdb7e6f5bc" target="_blank" rel="noopener">MP7A1 Animations</a> · TheParaziT · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Silah ve animasyonlar ortak UZO iskeletine uyarlandı.</div>
+  <div class="artCredit"><a href="https://sketchfab.com/3d-models/xiri-x4-animations-9c66f74e346e4c5e8b1d4e5fcddc8a37" target="_blank" rel="noopener">GX-9 · Kaynak model</a> · TheParaziT · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Silah ve animasyonlar ortak UZO iskeletine uyarlandı.</div>
+  <div class="artCredit"><a href="https://sketchfab.com/3d-models/fps-butterfly-knife-fc1dcc17f9434540a7165255dfa7f66a" target="_blank" rel="noopener">Kelebek · Kaynak model</a> · BURNER · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Silah ve animasyonlar ortak UZO iskeletine uyarlandı.</div>
+  <div class="artCredit"><a href="https://sketchfab.com/3d-models/animated-shotgun-e048ba220f9e49c29a3e808cddc22a0a" target="_blank" rel="noopener">Showgun · Animated Shotgun</a> · JUST · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Silah, pompa ve fişek hareketleri UZO ellerine uyarlandı.</div>
+
+  <div class="artCredit"><a href="https://sketchfab.com/3d-models/uzi-first-person-animations-2026-remake-73266e9f1eb949b69a3ab11d8f636048" target="_blank" rel="noopener">Uzi — First Person Animations (2026 Remake)</a> · 1Matzh · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Ateşli silahlarda ve Kelebek’te ortak el, kol, eldiven ve saat. UZO modeli ve animasyonları.</div>
+  <div class="artCredit">El ve kol modeli · <a href="https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb" target="_blank" rel="noopener noreferrer">Hand With Gloves — JUST</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Tutuş ve kaplama uyarlandı.</div>
+  </details>
+  </div>
+  <div id="sight" hidden>
+   <div class="preview"><canvas id="sample" width="800" height="300"></canvas>
+    <div><span>DURUŞ</span><span>HAREKET</span></div>
+   </div>
+   <label>Stil <select id="reticle"><option>Turkuaz artı</option><option>Yeşil nokta</option><option>Beyaz artı</option><option>Sarı T</option><option>Halka ve nokta</option><option>Mor elmas</option><option>İnce yeşil</option><option>Kırmızı çentik</option></select></label>
+   <label>Boyut <input type="range" min="65" max="170" step="5" id="sightScale"><output id="scaleText"></output></label>
+   <label>Dinamik dağılım <input type="checkbox" id="dynamic"></label>
+   <p>Dinamik modda açıklık, hareket ve seri atışla büyür. Sabit modda yalnızca işaretin görünümü değişir.</p>
+  </div>
+  <div id="layout" hidden>
+   <div id="keyOptions">
+    <label>Yana eğilme <select id="peekMode"><option>Basılı tut</option><option>Aç / kapat</option></select></label>
+    <label>Tekerlekle zıplama<select id="wheelJump" aria-describedby="wheelHint"><option value="0">Kapalı</option><option value="2">Yukarı</option><option value="1">Aşağı</option><option value="3">İki Yön</option></select></label>
+    <label>Tekerlekle silah değiştirme<select id="wheelWeapon" aria-describedby="wheelHint"><option value="0">Kapalı</option><option value="2">Yukarı</option><option value="1">Aşağı</option><option value="3">İki Yön</option></select></label>
+   </div>
+   <p id="wheelHint" aria-live="polite"></p>
+   <div id="bindings"></div><p id="hint" aria-live="polite"></p>
+  </div>
+  <div class="actions"><button id="save" class="primary">TAMAM</button><button id="reset" class="outline">VARSAYILAN</button></div>
+ </section>
+ <section id="break" hidden>
+  <div class="eyebrow"><i></i> <span id="breakMap"></span> &nbsp; / &nbsp; <span id="mode"></span></div>
+  <div id="victoryBadge" hidden>
+   <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+    <path d="M13 7h22v7c0 10-6 16-11 16s-11-6-11-16zM13 11H5q0 13 12 13m18-13h8q0 13-12 13M24 30v8m-9 3h18M19 37h10"/>
+    <path d="m19 17 4 4 7-8"/>
+   </svg>
+   <div><strong>TÜM AŞAMALAR TAMAMLANDI</strong><div id="victorySteps"></div></div>
+  </div>
+  <h2 id="breakTitle">DURAKLATILDI</h2>
+  <div id="stats"></div>
+  <details id="moreStats">
+   <summary>Ayrıntılı istatistikler</summary>
+   <div id="statRows"></div>
+   <div id="history"></div>
+  </details>
+  <p id="advice"></p>
+  <div class="actions"><button id="resume" class="primary">DEVAM ET</button><button id="again" class="outline">YENİDEN</button></div>
+  <div class="actions pauseTools"><button id="pauseFull" class="flat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span id="pauseFullText">TAM EKRAN</span></button><button id="edit" class="flat">AYARLAR</button><button id="leave" class="flat">ANA MENÜ</button></div>
+ </section>
+</div>
+<div id="keyStatus" role="status" hidden></div>
+<div id="warning" hidden></div>
+<script src="src/geometry.js"></script>
+<script src="src/shaders.js"></script>
+<script src="src/arena.js"></script>
+<script src="src/landscape.js"></script>
+<script src="src/aretias.js"></script>
+<script src="src/dock.js"></script>
+<script src="src/boztepe.js"></script>
+<script src="src/models.js"></script>
+<script src="src/armory-data.js"></script>
+<script src="src/armory.js"></script>
+<script src="src/loadout-data.js"></script>
+<script src="src/loadout.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/render.js"></script>
+<script src="src/modes.js"></script>
+<script src="src/tactics.js"></script>
+<script src="src/simulation.js"></script>
+<script src="src/death.js"></script>
+<script src="src/steps-data.js"></script>
+<script src="src/footsteps.js"></script>
+<script src="src/scenes-data.js"></script>
+<script src="src/weapon-data.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/controls.js"></script>
+<script src="src/i18n.js"></script>
+<script src="src/interface.js"></script>
+<script src="src/keyboard.js"></script>
+<script src="src/main.js"></script>
+</body></html>

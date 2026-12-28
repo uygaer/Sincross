@@ -59,7 +59,7 @@ const englishUI = Object.freeze({
   "Kelebek · Kaynak model": "Kelebek · Original model",
   "· Silah, pompa ve fişek hareketleri UZO ellerine uyarlandı.": "· Weapon, pump and shell animations adapted to the UZO hands.",
   "· Ateşli silahlarda ve Kelebek’te ortak el, kol, eldiven ve saat. UZO modeli ve animasyonları.": "· UZO model and animations. Hands, arms, gloves and watch shared by all firearms and Kelebek.",
-  "Karambit Fade el modeli ·": "Karambit Fade hand model ·",
+  "El ve kol modeli ·": "Hand and arm model ·",
   "· Tutuş ve kaplama uyarlandı.": "· Grip and texture adapted.",
   "DURUŞ": "STANDING STILL",
   "HAREKET": "MOVING",

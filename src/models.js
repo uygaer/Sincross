@@ -322,9 +322,7 @@ function viewOptics(p,aspect=16/9){
  return {cam:gain?[X,Y,Z,eye]:I,fov:2*Math.atan(tan(lens*.5)/focal)}
 }
 
-// Time, ring centre XYZ, wrist yaw/pitch/roll, handle turn, finger release,
-// off-hand withdrawal. The track is compiled once. Harmonic tangents keep
-// monotone sections moving through keys without overshooting grip limits.
+// Monotone interpolation for weapon lifts.
 function wristTrack(keys){
  const slopes=keys.map((k,i)=>k.map((v,j)=>{
   if(!i||i===keys.length-1)return 0
@@ -342,90 +340,14 @@ function wristTrack(keys){
   return values
  }
 }
-const knifeReady=[.113922,-.161815,-.624373, .055,-1.405,.03, 0,0,0]
-// The relaxed fingers extend past the closed fist. Use one uniform
-// scale for the complete left glove, keeping its finger weights intact.
-const knifeOffhandScale=.936
-const drawWrist=wristTrack([
- [0,   .264,-.368,-.576, -.18,-.39,-.36,2*PI,1,.71],
- [.105,.210,-.154,-.676, -.05,-.07,-.21,5.39,1,.89],
- [.202,.185,-.028,-.756, .02,.23,-.068,4.45,1,1],
- [.315,.17,-.015,-.784, .083,.067,.06,3.19,1,.98],
- [.427,.138,-.037,-.759, .144,-.22,.135,1.96,1,.83],
- [.555,.098,-.068,-.681, .119,-.621,.22,.525,1,.54],
- [.635,.083,-.112,-.641, .072,-.919,.17,.048,.86,.30],
- [.710,.088,-.151,-.615, .019,-1.142,.069,0,.06,.13],
- [.805,.106,-.179,-.608,-.007,-1.299,-.037,0,0,.03],
- [.932,.124,-.164,-.629,.005,-1.397,.017,0,0,0],
- [1,...knifeReady]
-])
-const inspectWrist=wristTrack([
- [0,...knifeReady.slice(0,6),2*PI,0,0],
- [.074,.137,-.179,-.643, .077,-1.263,-.069,2*PI,.05,.08],
- [.142,.137,-.098,-.703, .13,-.57,-.17,2*PI,1,.49],
- [.212,.144, .007,-.786, .17, .18, .09,4.98,1,.90],
- [.269,.159, .022,-.778, .06,-.16, .14,3.17,1,1],
- [.332,.097,-.006,-.722, .05,-.39, .31,1.25,1,.97],
- [.388,.016,-.052,-.634, .036,-.465, .43, .16,.96,.90],
- [.423,-.039,-.087,-.575,-.025,-.49, .47,0,.23,.86],
- [.465,-.073,-.092,-.550,-.056,-.57,.51,0,0,.82],
- [.565,-.111,-.084,-.529,-.116,-.38,.62,0,0,.76],
- [.705,-.095,-.071,-.521,-.181,-.225,.53,0,0,.69],
- [.778,-.065,-.084,-.539,-.115,-.51,.40,0,0,.61],
- [.922,.103,-.169,-.607,.024,-1.231,-.026,0,0,.035],
- [1,...knifeReady]
-])
-function knifePose(p,t){
- const d=1-clamp(p.equip/gear[2].draw),v=spinClock(p.spin),s=1-clamp(p.slash/gear[2].delay)
- let wrist=p.equip?drawWrist(d):p.spin?inspectWrist(v):knifeReady
- // A slash responds immediately. Ease the interrupted inspection into its
- // wind-up over the shortest arc and keep the fingers clear until the catch.
- if(p.cutFrom&&p.slash&&s<.31){
-  wrist=inspectWrist(spinClock(p.cutFrom))
-  const release=wrist[7],turn=wrist[6]>PI?wrist[6]-2*PI:wrist[6]
-  for(let j=0;j<wrist.length;j++)wrist[j]=mix(wrist[j],knifeReady[j],phase(s,0,.31))
-  wrist[6]=turn*(1-phase(s,0,.224))
-  wrist[7]=max(wrist[7],release*(1-phase(s,.195,.31)))
- }
- const [x,y,z,yaw,pitch,roll,spin,open,follow]=wrist
- const swing=accent(s,.035,.322,1),pull=accent(s,0,.084,.184),trail=accent(s,.27,.52,.953)
- const breath=sin(2.37*t)*.002,step=p.pace*(.55+.45*p.boost)*(1-.75*follow)
- const angle=carryPhase(p),run=phase(p.rigRun||0,0,1)*phase(d,.36,.99)
- const stride=step*sin(angle),sweep=run*sin(angle-.33)
- const point=[x+.005*stride+.009*sweep-.021*run+.72*p.swayX-.267*swing+.036*pull,
-  y+.003*cos(angle*2-.6)*step-.016*run+.72*p.swayY+breath+.094*swing-.041*trail-p.land*.014,
-  z+.031*run+.012*sweep-.205*swing-.077*pull]
- const hand=frame(I,point,yaw-.265*swing+.17*trail+.103*run,pitch+.48*swing+.028*sweep,
-  roll+.61*swing-.026*p.lean+.028*stride+.118*run+.11*p.slide-.185*pull+.12*trail)
- const other=frame(I,[-.191748-.009*stride-.01*sweep-.132*swing-.089*follow,
-  -.152265+breath-.07*swing-.115*(1-phase(d,.018,.51))-.057*follow+.003*cos(2*angle+.5)*step-.02*run,
-  -.515065-.046*follow-.018*sweep],-.97-.084*follow,.372+.03*stride-.12*open+.11*swing-.068*step,-.155+.095*follow-.12*open)
- for(let j=0;j<3;j++)other[j]=mul(other[j],knifeOffhandScale)
- return {hand,other,spin,open}
-}
-function knifeView(g,p,t){
- const {hand,other,spin,open}=knifePose(p,t)
- const pivot=frame(hand,O,0,0,spin)
- g.hands.part(pivot,fadeKnife)
- ringHand(g,hand,open)
- const left=[other[0],mul(other[2],-1),other[1],other[3]]
- // Fit the strap to the wrist, independent of the raised glove.
- const strap=pos(left,add([0,-.029,-.001],mul(leftAxis,.009)))
- strap[1]-=.0095
- sleeve(g,[-.551,-.335,-.227],strap,[0,1,.64])
- g.hands.loose=.18+.53*open+.27*p.pace
- g.hands.part(other,looseHand)
-}
 function firstPerson(g,p,t){
  if(p.slot===3)uzoView(g,p,t)
- else if(p.slot===2&&!options.butterfly)knifeView(g,p,t)
  else importedView(g,p,t)
 }
 
 // Keep contact points on the lip even when the view FOV changes. Project
 // the hands into the separate first-person lens used for the arms.
 function mantleView(g,p,clock,cam,fov,viewFov=handLens(p.slot)){
- if(p.slot===2&&!options.butterfly)return classicMantle(g,p,clock,cam,fov,viewFov)
  const m=p.mantle,t=m.t
  const lower=phase(t,0,.188)*(1-phase(t,.617,.996))
  if(t<.13||t>.73){

@@ -3,8 +3,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const scripts=['geometry','arena','landscape','aretias','dock','boztepe','models','modes','tactics','simulation','death','controls']
 const app=scripts.map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
-const {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,spinDuration}=new Function(app+
- '\nreturn {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,spinDuration}')()
+const {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,butterflyDisplay}=new Function(app+
+ '\nreturn {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,butterflyDisplay}')()
 const make=()=>new Match({...defaults,unlimited:true},()=>{},rng(693))
 const degrees=p=>Math.atan(spreadRadius(p))*180/Math.PI
 const poses={crouch:{crouch:1},standing:{},walk:{vx:6.64},sprint:{vx:8.95},air:{vx:8.95,ground:false}}
@@ -39,7 +39,7 @@ for(const slot of [0,1]){
  assert(rows.standing.heads>990&&rows.sprint.heads<200)
 }
 for(const rate of [60,144,240,280]){
- const m=make();m.options.butterfly=false;m.reset('warmup');m.resizeBots(0)
+ const m=make();m.reset('warmup');m.resizeBots(0)
  m.input('KeyA',true);m.input('ShiftLeft',true)
  for(let i=0;i<rate*.28;i++)m.advance(1/rate)
  assert(degrees(m.p)>2)
@@ -57,11 +57,11 @@ for(const rate of [60,144,240,280]){
  assert(degrees(m.p)<.031)
 }
 console.log('PASS motion, recovery, sustained spread and crouch at 60/144/240/280 Hz')
-const m=make();m.options.butterfly=false;m.reset('warmup')
+const m=make();m.reset('warmup')
 assert.equal(actionFor(factoryKeys,'KeyF'),'KeyF')
 m.select(2);for(let i=0;i<6;i++)m.advance(.12)
 m.input('KeyF',true)
-assert(m.p.spin===spinDuration&&spinDuration===3.75&&m.options.fps)
+assert(m.p.spin===butterflyDisplay&&butterflyDisplay===7.79&&m.options.fps)
 m.input('KeyV',true);assert(!m.options.fps)
 assert.equal(spreadRadius(m.p),0)
 assert(grid.length===4*limits[0]*limits[1])

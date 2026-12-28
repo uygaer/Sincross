@@ -1,3 +1,21 @@
+# Sincross+ v1.2.2
+
+### Weapons & Animations
+- Replaced first-person hand and glove models across all weapons.
+- Refined wrist and sleeve transitions to reduce clipping.
+- Smoothed running draw animations and weapon carry transitions.
+- Refined Butterfly Knife swing timing and contact synchronization.
+
+### Interface
+- Redesigned health and ammunition HUD panels with segmented meters.
+- Added a reload progress indicator.
+- Updated crosshair reset to the default static red chevron at 65% scale.
+
+### Skins
+- Removed the remaining Karambit variant; Butterfly Knife is now the only knife.
+
+---
+
 # Sincross+ v1.2.1
 
 ### Maps

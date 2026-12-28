@@ -378,7 +378,7 @@ test('crouch-only avoids a slide at sprint speed, even when rebound',()=>{
 })
 test('MP7A1 magazine, reload, names and bonus bounds',()=>{
  const m=new Match({...defaults,bots:0})
- assert.deepEqual(gear.map(g=>g.name),['MP7A1','GX-9','KARAMBIT FADE','UZO','SHOWGUN'])
+ assert.deepEqual(gear.map(g=>g.name),['MP7A1','GX-9','KELEBEK','UZO','SHOWGUN'])
  assert.equal(m.p.ammo,30)
  m.input('Mouse0',true)
  for(let i=0;i<28;i++)m.advance(.1)

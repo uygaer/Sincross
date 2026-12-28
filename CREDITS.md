@@ -2,14 +2,14 @@
 
 A project by [boppin](https://steamcommunity.com/id/boppin/). Gameplay direction, sound/visual effects, code, design and feedback by me. Heavy lifting, code implementation and tests powered with AI assistance. The project draws inspiration from minimalist FPS prototypes.
 
-The two Karambit variants use [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) by [JUST (@teenjust500)](https://sketchfab.com/teenjust500) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adaptation separates the hands, retargets the fingers, fits the grips and uses the original UVs with compressed textures and an optional grey tint. Retain this attribution when sharing the adapted model.
+All first-person hands and arms now use [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) by [JUST (@teenjust500)](https://sketchfab.com/teenjust500), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: rebound to the game's 53-joint arm skeleton, proportions and finger radius refitted, skin weights remapped, sleeve cuff shortened and tapered, textures packed into one atlas (normal map green channel converted, constant roughness baked) and an optional grey glove tint. Retain this attribution when sharing the adapted model.
 
 Barlow Condensed by the Barlow Project Authors is distributed under the [SIL Open Font License 1.1](fonts/OFL.txt).
 
 
 ### Fade model
 
-[Karambit fade](https://sketchfab.com/3d-models/karambit-fade-b4ead4fae7e940489f62db71aac62c9e) by [Niilo Poutanen](https://sketchfab.com/niilo.poutanen) carries [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/) in its metadata. The original GLB is included in **assets/karambit_fade.glb** and embedded byte-for-byte in the standalone file as consecutive Base64 chunks. The game positions the prop about the finger ring and lights it in the viewmodel pass. The Classic knife uses separate procedural geometry.
+[Karambit fade](https://sketchfab.com/3d-models/karambit-fade-b4ead4fae7e940489f62db71aac62c9e) by [Niilo Poutanen](https://sketchfab.com/niilo.poutanen) carries [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/) in its metadata. Earlier versions embedded this model and positioned the prop about the finger ring in the viewmodel pass. The Classic knife used separate procedural geometry. The Karambit variants are no longer used in v1.2.2.
 
 
 ### UZO assets

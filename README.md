@@ -2,7 +2,7 @@
 
 **A single-player FPS game about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v1.2.1** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.2.1/Sincross-v1.2.1.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v1.2.2** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.2.2/Sincross-v1.2.2.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
@@ -82,7 +82,7 @@ The ten suites cover movement and combat, accuracy, mantling, multi-level traver
 
 ## Repository scope
 
-The [source directory](src/) contains the language module and the gameplay modules used by the tests, including [bot tactics](src/tactics.js), [mode rules](src/modes.js) and [input mapping](src/controls.js). The playable [release HTML](https://github.com/uygaer/Sincross/releases/latest) is a standalone export. Editing a module changes the tests that load it. The demo is built separately from the development project, which also contains the rendering pipeline, model exporters and original artwork.
+The [source directory](src/) contains gameplay, input, interface, rendering, audio and animation implementation for portfolio review. The playable [release HTML](https://github.com/uygaer/Sincross/releases/latest) is the original standalone export. This public source snapshot deliberately excludes generated runtime asset banks, original GLB models, audio recordings, textures and authoring files. It is not a complete runnable build project; the published HTML includes the runtime data needed to play. Editing a module changes the gameplay tests that load it.
 
 I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
 
