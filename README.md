@@ -1,6 +1,6 @@
 # Sincross+
 
-**A single-player FPS about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
+**A single-player FPS game about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
 **v1.1** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.1/Sincross-v1.1.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
