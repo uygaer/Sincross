@@ -12,6 +12,15 @@ function landscape(g,hill){
  const post=flagBase(hill)
  g.rod(I,post,add(post,[0,6.38,0]),.057,metal,9,.03,2)
  g.rod(I,add(post,[0,6.38,0]),add(post,[0,6.49,0]),.076,brass,8)
+ // Test the complete oriented geometry, including the sloped leaf cards.
+ // Translate as a unit so normals, leaf coordinates and trunk joints agree.
+ function keepOutside(first,x,z,margin){
+  const side=abs(x)-W>abs(z)-D,axis=side?0:2
+  const sign=Math.sign(side?x:z),edge=(side?W:D)+margin
+  let near=edge
+  for(let i=first+axis;i<g.n;i+=10)near=min(near,sign*g.v[i])
+  if(near<edge)for(let i=first+axis;i<g.n;i+=10)g.v[i]+=sign*(edge-near)
+ }
  // Intersecting foliage cards stay oriented in world space, including
  // their shadow pass. Material 36 uses the normal stream for leaf UV/seed.
  function crown(x,y,z,r,h,colour){
@@ -28,6 +37,7 @@ function landscape(g,hill){
   leaf(0,-1);leaf(1,1);leaf(2,0)
  }
  function tree(x,y,z,h,pine=false){
+  const first=g.n
   const c=pick(hill?[0x45632f,0x49754b,0x668540,0x315a46]:[0x506932,0x749242,0x426937,0x446233,0x7d9845])
   const dx=(R()-.5)*.11*h,X=x+dx
   g.rod(I,[x,y,z],[X,y+h*.83,z],h*.027,0x594431,7,.045,32)
@@ -39,19 +49,25 @@ function landscape(g,hill){
    if(j<6&&!pine)g.rod(I,[x+dx*.54,y+h*(.29+u*.42),z],q,h*.014,0x55412e,5,.028,32)
    crown(...q,r,r*(pine?1.36:1.19),mul(rgb(c),.7+.36*u+R()*.17))
   }
+  keepOutside(first,x,z,.65)
  }
  function bush(x,y,z,r){
+  const first=g.n
   for(let i=0;i<4;i++)crown(x+r*.51*cos(2*i),y+r*(.55+.37*R()),z+r*.45*sin(2*i),r*.73,r*.89,pick([0x6e9039,0x395f33,0x7a9343,0x497336]))
+  keepOutside(first,x,z,abs(x)>W?(hill?.97:1.28):.63)
  }
  // Low facets break the outer silhouette. Fine detail is in the material.
  function rock(x,y,z,w,h,d,c,m=35){
+  const first=g.n
   let p
   const n=8,angle=R()
   for(const [a,b] of [[-.55,.94],[.12,1],[.46,.65],[.53,.24]]){
    const row=[]
    for(let i=0;i<n;i++){
     const u=angle+i*PI*2/n,j=b*(.83+R()*.3)
-    row.push([x+cos(u)*w*j+a*w*.19,y+(a+R()*.19)*h,z+sin(u)*d*j])
+    const level=y+(a+R()*.19)*h
+    const foot=!p&&!hill&&y<=-.1?min(seaY-.16,level):level
+    row.push([x+cos(u)*w*j+a*w*.19,foot,z+sin(u)*d*j])
    }
    if(p)for(let i=0;i<n;i++){
     const k=(i+1)%n
@@ -60,6 +76,7 @@ function landscape(g,hill){
    p=row
   }
   g.face(p.reverse(),c,m)
+  keepOutside(first,x,z,.12)
  }
  function ridge(f,length,y,amp,c,tip=false){
   let prev
@@ -89,11 +106,11 @@ function landscape(g,hill){
    return [frame(f,[(x+u)/2,0,(z+v)/2],atan2(z-v,u-x)),hypot(x-u,z-v),i]
   })
  }
- function rail(f,x,y,z,len,steps){
-  for(let i=0;i<=steps;i++){
+ function rail(f,x,y,z,len,steps,foot=0,sharedCorner=false){
+  for(let i=sharedCorner?1:0;i<=steps;i++){
    const u=x+len*(i/steps-.5)
-   B(f,u,y+.76,z,.072,.60,.072,metal)
-   B(f,u,y+.54,z,.114,.12,.121,metal)
+   B(f,u,y+(foot+1.06)/2,z,.072,1.06-foot,.072,metal)
+   B(f,u,y+foot+.06+(foot?.02:0),z,.114,.12,.121,metal)
   }
   for(const top of [false,true])B(f,x,y+(top?1.05:.74),z,len,top?.064:.038,top?.107:.046,top?timber:metal,0,top?32:2)
  }
@@ -102,7 +119,7 @@ function landscape(g,hill){
    const f=frame(I,[0,0,s*D],s>0?PI:0)
    B(f,0,-.73,-.26,W*2+.76,2.39,.52,hill?0x797677:0x938470,0,30)
    B(f,0,.487,-.26,W*2+.76,.084,.56,pale,0,31)
-   rail(f,0,0,-.24,2*W,W)
+   rail(f,0,0,-.24,2*W,W,.46)
   }
  }
  // Only the playable faces belong to the impact index. Small deck cells

@@ -207,16 +207,18 @@ function buildCrossings(g){
    box(x,h-.21,z+d/2,w,.07,.042,snow)
    for(let i=0;i<8;i++)box(x-5+i*1.41,base-.045,z,.13,.09,d-.08,steel)
   }else if(kind==='parapet'){
-   box(x,mid,z,w,height,d,navy)
-   box(x,h-.055,z,w+.02,.11,d+.02,snow)
-   box(x,h-.18,z,w+.01,.06,d+.01,red)
+   // Stop the core below its cap. Butt the return against the long rail.
+   const side=w<d,trim=side?.08:0
+   box(x,mid-.055,z+trim/2,w,height-.11,d-trim,navy)
+   box(x,h-.055,z+trim/2,w+.02,.11,d+(side?-.02:.02)-trim,snow)
+   box(x,h-.18,z+trim/2,w+.01,.06,d+(side?-.01:.01)-trim,red)
   }else if(kind==='pillar'){
    box(x,mid,z,w,height,d,navy)
    box(x,base+.53,z,w+.045,1.06,d+.045,red)
    box(x,base+1.09,z,w+.055,.07,d+.055,snow)
   }else if(kind==='office'||kind==='terminal'){
    const upper=kind==='office'
-   box(x,mid,z,w,height,d,upper?red:navy,0,32)
+   box(x,mid-(upper?.09:0),z,w,height-(upper?.18:0),d,upper?red:navy,0,32)
    const f=frame(I,[x,base,z])
    for(let j=0;j<4;j++){
     const l=j%2?d:w
@@ -235,8 +237,8 @@ function buildCrossings(g){
    }
    if(upper)box(x,h-.09,z,w+.14,.18,d+.14,snow)
   }else if(kind==='canopy'){
-   box(x,mid,z,w,height,d,navy)
-   box(x,h-.076,z,w+.17,.15,d+.21,snow)
+   box(x,mid-.075,z,w,height-.15,d,navy)
+   box(x,h-.075,z,w+.17,.15,d+.21,snow)
    for(let j=0;j<9;j++)box(x-4+j,base-.05,z,.095,.1,d-.12,steel)
   }
  }

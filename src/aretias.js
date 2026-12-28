@@ -5,16 +5,36 @@ function buildAretias(g,e){
  const chalk=0xc2b49a,stone=0x928779,laurel=0x315449,moss=0x748246
  for(let i=0;i<3;i++)ridge(frame(I,[0,0,-131+i*24]),172,12-i*3,11-i,[0x698093,0x496777,0x3c5e5a][i])
  ridge(frame(I,[117,0,-45],-1.14),91,4,7,0x566c71)
+ // Give the mainland roofs a continuous bank down to the water.
+ const bank=(x,row)=>[x,[-1.48,-1.31,-1.32,-2.86][row],
+  [-88,-76,-63,-60+1.45*sin(x*.21)][row]]
+ for(let x=-72;x<72;x+=4)for(let j=0;j<3;j++){
+  g.face([bank(x,j+1),bank(x+4,j+1),bank(x+4,j),bank(x,j)],j===2?stone:0x5d7048,j===2?35:38)
+ }
+ // The island shelf carries the excavation, groves and outer ruins.
+ // Leave the landing and the lighthouse channel open.
+ B(I,0,-1.51,-D-5.42,2*W+16,2.96,10.84,0x716e50,0,35)
+ for(const s of [-1,1]){
+  B(I,s*(W+3.78),-1.61,0,7.56,3.03,2*D+.04,0x727451,0,35)
+  for(let j=0;j<10;j++){
+   const edge=k=>[s*(W+7.54),-.11,-D+4*k]
+   const toe=k=>[s*(W+9.6+.83*sin(k*3.6)),-2.78,-D+4*k]
+   g.face([edge(j),edge(j+1),toe(j+1),toe(j)],stone,35)
+  }
+ }
+ B(I,-14,-1.44,D+2.01,6.5,2.8,4.7,stone,0,35)
+ B(I,-12.1,-.12,D+.79,.47,.4,.46,chalk,0,31)
  // Rocky southern shore and a small band of terracotta rooftops.
  for(let i=0;i<82;i++){
   const x=R()*123-61,z=-64-R()*11,h=.62+R()*1.85
-  B(I,x,h/2-1.38,z,1.1,h,1.01,pick([0xb1a599,0xf3e2ce,0xc9bba2]),0,37)
+  B(I,x,h/2-1.54,z,1.1,h+.32,1.01,pick([0xb1a599,0xf3e2ce,0xc9bba2]),0,37)
   B(I,x,h-1.36,z,1.19,.19,1.16,0xa56148)
  }
  for(let i=0;i<57;i++){
   const a=i*2.399,x=sin(a),z=cos(a),s=(1+R()*.34)/max(abs(x)/(W+3.6),abs(z)/(D+3.1))
   if(z>.56&&abs(x)<.68)continue
-  rock(x*s,-1.11+R()*.62,z*s,1.6+R()*1.5,2.5+R(),2.1+R(),pick([0x9c9991,0x737579,0x8f8983]))
+  const bankZ=z*s<-D&&abs(x*s-11.31)<7?min(-D-9,z*s):z*s
+  rock(x*s,-1.11+R()*.62,bankZ,1.6+R()*1.5,2.5+R(),2.1+R(),pick([0x9c9991,0x737579,0x8f8983]))
  }
  for(let i=0;i<15;i++){
   const x=i%2?-17+R()*6:13+R()*6
@@ -26,12 +46,14 @@ function buildAretias(g,e){
    const z=-18+2.77*i+R(),x=s*(W+3.15+R()*4)
    if(i===4||i===5||i===11)continue
    tree(x,-.8,z,4.8+R()*4.5)
-   bush(s*(W+1.93),.45,z,1.13+R()*.68)
+   bush(s*(W+2.65),-.14,z,1.07+R()*.6)
   }
   for(let i=0;i<7;i++){
    const x=s*(7+1.85*i)
-   tree(x,-.9,-D-3-R()*3,5+R()*6)
-   bush(x,-.42,-D-1,1.34+R()*.6)
+   // Keep the canopy outside the canvas and the pottery display.
+   const nearDig=x>5&&x<17,depth=R()*3
+   tree(x,-.9,-D-(nearDig?8.9+depth*.48:3+depth),5+R()*6)
+   bush(x,-.18,-D-(nearDig?7.54:2.45),1.1+R()*.38)
   }
  }
  // The standing wall has two narrow arched openings and a fractured crown.
@@ -75,6 +97,8 @@ function buildAretias(g,e){
   rock(x,-2.19,D+3+R()*3,.91+R()*.64,1.55,.91+R()*.44,0x716c66)
  }
  const pier=frame(I,[8,-1.08,D+3.6],.14)
+ for(const s of [-1,1])B(pier,s*.98,-.16,-.04,.165,.22,6.94,timber,0,32)
+ B(pier,0,-.19,3.48,2.31,.31,.16,timber,0,32)
  for(let i=0;i<22;i++)B(pier,0,0,i*.31-3.28,2.41,.12,.298,timber,0,32)
  for(const s of [-1,1])for(const u of [-3,-.2,3]){
   g.rod(pier,[s*1.09,-2,u],[s*1.09,.62,u],.112,0x634230,9)
@@ -100,6 +124,7 @@ function buildAretias(g,e){
  // A reversible canvas sunshade and earthenware at the dig, off the
  // playable roof line. The support stays are anchored beyond the parapet.
  const dig=frame(I,[11.31,.1,-D-3.12],-.07)
+ B(dig,0,-.17,0,8.92,.34,4.64,0xb19d79,0,31)
  for(const side of [-1,1])for(const v of [-1,1]){
   const q=[side*3,3.77+.91*side*v,2.13*v]
   g.rod(dig,[q[0],-.53,q[2]],q,.069,timber,9)

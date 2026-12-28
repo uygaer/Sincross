@@ -2,7 +2,7 @@
 
 **A single-player FPS game about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v1.2** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.2/Sincross-v1.2.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+**v1.2.1** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.2.1/Sincross-v1.2.1.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.

@@ -590,9 +590,10 @@ class Match{
    return
   }
   if(p.down||this.finished)return
-  // Only movement actions pass through before the start. Never buffer a shot.
-  if(this.countdown&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ControlLeft','KeyC','KeyQ','KeyE','KeyT','Space'].includes(code))return
-  if(p.mantle&&['Mouse0','Mouse2','Digit1','Digit2','Digit3','Digit4','Digit5','KeyB','KeyF','KeyR','KeyE','KeyQ','Space'].includes(code))return
+  // Equip and move before GO. Never buffer combat input.
+  const weaponKey=['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(code)
+  if(this.countdown&&!weaponKey&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ControlLeft','KeyC','KeyQ','KeyE','KeyT','Space'].includes(code))return
+  if(p.mantle&&(weaponKey||['Mouse0','Mouse2','KeyB','KeyF','KeyR','KeyE','KeyQ','Space'].includes(code)))return
   if((code==='KeyB'||code==='Mouse0')&&this.keys.has(code))return
   if(this.options.togglePeek&&(code==='KeyQ'||code==='KeyE')){
    const side=code==='KeyQ'?-1:1
@@ -622,7 +623,7 @@ class Match{
    p.selector=p.slot===3?11/30:.135;this.emit('safety')
   }
   if(code==='KeyF'&&!p.stow&&!p.selector)this.inspect()
-  if(['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(code))this.select(+code[5]-1)
+  if(weaponKey)this.select(+code[5]-1)
  }
  inspect(){
   const p=this.p
@@ -634,7 +635,7 @@ class Match{
  }
  cycleWeapon(step){
   const p=this.p
-  if(this.countdown||this.finished||p.down||p.mantle)return
+  if(this.finished||p.down||p.mantle)return
   // While the UZO is being stowed, advance from the queued slot.
   let slot=p.nextSlot>=0?p.nextSlot:p.slot
   do slot=(slot+step+gear.length)%gear.length
@@ -649,7 +650,7 @@ class Match{
   }
   if(p.stow){p.nextSlot=slot;return}
   p.nextSlot=-1
-  if(p.slot===slot){if(slot===2)this.inspect();return}
+  if(p.slot===slot){if(slot===2&&!this.countdown)this.inspect();return}
   p.stored[p.slot]=p.ammo
   p.pumpQueued=false;p.slot=slot;p.ammo=p.stored[slot];p.semi=gear[slot].selectable?p.semiModes[slot]:!!gear[slot].singleOnly
   p.check=p.burstIndex=p.recoilSide=p.kickSide=p.heat=p.reload=p.kick=p.recoil=p.flash=p.spin=p.slash=p.buffer=0
@@ -1158,8 +1159,11 @@ class Match{
    p.rigShot=max(0,p.rigShot-dt)
   }
   p.swayX*=exp(-dt*13);p.swayY*=exp(-dt*13)
+  // Advance both halves of a switch even when round time is frozen.
+  p.stow=max(0,p.stow-dt)
+  p.equip=max(0,p.equip-dt)
   if(intro){
-   p.equip=max(0,p.equip-dt)
+   if(!p.stow&&p.nextSlot>=0)this.select(p.nextSlot)
    return
   }
   if(p.contact){
@@ -1168,7 +1172,7 @@ class Match{
   }
   const spinBefore=p.spin
   const carry=item.max&&p.fireCD>0&&this.fire&&!p.semi?max(0,dt-p.fireCD):0
-  for(const k of ['stow','selector','check','flash','hurt','fireCD','guard','regen','equip','slash','spin','buffer'])p[k]=max(0,p[k]-dt)
+  for(const k of ['selector','check','flash','hurt','fireCD','guard','regen','slash','spin','buffer'])p[k]=max(0,p[k]-dt)
   if(item.max&&p.fireCD<1e-8)p.fireCD=0
   if(!p.regen&&!this.survival)p.hp=min(100,p.hp+dt*12)
   p.kick*=exp(-dt*23);p.recoil*=exp(-dt*8)

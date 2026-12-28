@@ -1,3 +1,16 @@
+# Sincross+ v1.2.1
+
+### Maps
+- Fixed foliage clipping through perimeter walls on Aretias and Boztepe.
+- Improved exterior terrain, building foundations and coastal details.
+- Fixed floating objects and railing alignment.
+- Resolved clipping issues on Boztepe's observation deck.
+
+### Gameplay
+- Enabled weapon switching during the pre-round countdown.
+
+---
+
 # Sincross+ v1.2
 
 ### Weapons & Animations

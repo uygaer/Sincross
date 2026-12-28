@@ -140,7 +140,7 @@ const englishUI = Object.freeze({
   "SINIRSIZ": "NO TIME LIMIT",
   "REKOR": "BEST",
   "∞ MERMİ": "∞ AMMO",
-  "Maç BAŞLA yazısıyla başlayacak. Geri sayımda serbestçe hareket edebilirsin.": "Move freely during the countdown. The round starts on GO.",
+  "Geri sayımda hareket edebilir ve silah değiştirebilirsin. Maç BAŞLA yazısıyla başlar.": "Move and switch weapons during the countdown. The round starts on GO.",
   "Son 10 saniye! Her öldürme fazladan 50 puan kazandırır.": "Final 10 seconds! Each kill earns 50 extra points.",
   "Seriyi 2,8 saniye içinde sürdür. Her üçüncü öldürmede +100 puan.": "Chain kills within 2.8 seconds. Every third kill earns 100 bonus points.",
   "Süre dolmadan sabit hedefi vur.": "Hit the stationary target before time runs out.",

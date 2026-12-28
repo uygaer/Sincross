@@ -1,6 +1,6 @@
 // The cable loop is shared by the mesh, pylons and carriers. z increases
 // downhill. The sheaves take the load at the ridge before the long descent.
-const liftLine=[[-14.6,9.48,0],[22.9,8.05,1.18],[49,-.3,.88],[84,-8.6,.64]]
+const liftLine=[[-14.6,9.48,0],[22.9,8.05,1.18],[49,-.3,.88],[57,-2.76,.28]]
 function cableHeight(j,u){
  const a=liftLine[j],b=liftLine[j+1]
  return mix(a[1],b[1],u)-4*b[2]*u*(1-u)
@@ -85,10 +85,37 @@ function buildBoztepe(g,e){
  const coast=x=>58+.35*x+.0061*x*x+3.7*sin(x*.083)
  const elevation=(x,v)=>-7.64+v*(3.47+.78*sin(x*.23))+max(0.,abs(x)-13)*.13*v
  const P=(x,v)=>[x,elevation(x,v),mix(coast(x),D+3.1,v)]
+ // Close the gap behind the station and blend the hillside into the city.
+ // All these foundations stay outside the playable surface index.
+ const grass=0x55683e,soil=0x726652
+ for(const s of [-1,1]){
+  const end=s<0?50.4:63
+  B(I,s*(W+end)/2,-4.72,0,end-W,9.28,2*D,grass,0,38)
+ }
+ for(let i=0;i<54;i++){
+  const a=(i-24)*2.1,b=a+2.1
+  const edge=x=>[x,-.08,D]
+  const back=(x,j)=>[x,j===0?-.08:j===1?1.9+1.4*sin(x*.23):4+2*cos(x*.34),-D-12.3-j*13.5]
+  for(let j=0;j<2;j++)g.face([back(a,j),back(b,j),back(b,j+1),back(a,j+1)],grass,38)
+  g.face([edge(a),P(a,1),P(b,1),edge(b)],soil,35)
+  if(i===0||i===53){
+   const x=i===0?a:b
+   g.face([edge(x),P(x,1),[x,-8.5,D+3.1],[x,-8.5,D]],soil,35)
+   g.face([P(x,1),P(x,0),[x,-8.5,coast(x)],[x,-8.5,D+3.1]],soil,35)
+  }
+ }
+ B(I,6.3,-4.72,-D-6.15,113.4,9.28,12.3,grass,0,38)
+ B(I,0,-1.23,-D-1.38,2*W+1,2.38,1.92,0xa89c86,0,31)
+ B(I,15.94,-.42,D+.69,.54,1.05,.54,trim)
  const home=[0xcfac9b,0xdbd9cc,0xbdc0ad,0xe5d5bf,0xb5c0c4,0xf3dfd0]
  function house(x,y,z,w,h,d,roof){
   const f=frame(I,[x,y,z],R()*.35)
-  B(f,0,h*.5-.52,0,w,h+1.04,d,pick(home),0,37)
+  const tint=pick(home),tile=roof?pick([0xc56443,0x99503e,0xd6724b]):0
+  // Reserve both courtyards and the terrace piles without perturbing the seeded layout.
+  if([-23,16].some(u=>abs(x-u)<2.85&&abs(z-P(u,.38)[2])<2.46))return
+  if(z<D+7&&abs(abs(x)-13.1)<5.14)return
+  if(abs(z-57)<4&&abs(x-lineX(57))<4.86)return
+  B(f,0,h*.5-.76,0,w,h+1.52,d,tint,0,37)
   if(h>2.1){
    B(f,w*.248,h+.14,0,.118,.422,.14,0x95705b)
    for(let i=0;i<3;i++){
@@ -96,7 +123,7 @@ function buildBoztepe(g,e){
     B(f,w*.162,height,-.5*d-.04,.58*w,.106,.138,0xa39783)
    }
   }
-  if(roof)g.prism(frame(f,[0,h,0]),[[-w*.568,0],[w*.568,0],[0,.355*w]],d+.11,pick([0xc56443,0x99503e,0xd6724b]))
+  if(roof)g.prism(frame(f,[0,h,0]),[[-w*.568,0],[w*.568,0],[0,.355*w]],d+.11,tile)
   else B(f,0,h,0,w+.06,.127,d+.086,0x938c84)
  }
  // The promenade and a pair of slender minarets stand clear of the rooftops.
@@ -128,24 +155,33 @@ function buildBoztepe(g,e){
   }
   const coastAt=(x,u)=>[x,-7.48,coast(x)+u]
   g.face([coastAt(a,1),coastAt(b,1),coastAt(b,-.1),coastAt(a,-.1)],0xd4bd9c,38)
+  // End the promenade in a retaining wall instead of a floating plane.
+  g.face([coastAt(a,1),[a,-8.3,coast(a)+1],[b,-8.3,coast(b)+1],coastAt(b,1)],0x81786a,35)
+  g.face([coastAt(a,-.1),coastAt(b,-.1),P(b,0),P(a,0)],0xb8ad93,38)
   bar(I,coastAt(a,-.36),coastAt(b,-.36),.58,.124,0x5a6571)
  }
  // A small headland, fishing harbour arms and the line of the coastal road.
- for(const [x,z] of [[8,66],[12,70],[-14,55]]){
+ for(const x of [8,12,-14]){
+  const z=coast(x)+3.52
   B(I,x,-7.65,z,.65,.72,6.6,0xb4a992)
-  B(I,x-1.51,-7.61,z+3.15,3.5,.68,.43,0xc8bba1)
+  B(I,x-1.51,-7.67,z+3.15,3.5,.8,.43,0xc8bba1)
  }
  for(const s of [-1,1]){
   for(let j=0;j<12;j++){
    const x=s*(W+3.91+R()*3.9),z=-20+j*3+R()
-   rock(x,-1.09,z,4.18,4.16,4.3,0x626f48)
-   if(j%4!==0)tree(x,0,z,5.5+R()*5.1,j%3===0)
-   bush(s*(W+2.45),.16,z,1.5+R())
+   const nearCafe=abs(z+7)<7.8||abs(z-6)<7.8
+   rock(nearCafe?s*(W+10.2):x,-1.09,z,4.18,4.16,4.3,0x626f48)
+   if(j%4!==0)tree(nearCafe?s*(W+10.2):x,-.24,z,5.5+R()*5.1,j%3===0)
+   const byWindow=abs(z+7)<4.7||abs(z-6)<4.7
+   bush(s*(W+(byWindow?1.44:3.26)),-.13,z,(byWindow?.23:.93)*(1.5+R()))
   }
   for(let j=0;j<7;j++){
    const x=s*(3*j+1)
-   tree(x,0,-D-6-R()*4,6+R()*6,j%2===0)
-   bush(x,-2.82,D+1.89+R()*1.96,1.08+R()*.55)
+   tree(x,-.24,-D-9.45-R()*2.5,6+R()*6,j%2===0)
+   const z=D+1.89+R()*1.96,r=1.08+R()*.55
+   const height=mix(-.08,elevation(x,1),clamp((z-D)/3.1))
+   const byDeck=abs(abs(x)-13.1)<5.5
+   bush(x,height-.24,z,byDeck?r*.39:r)
   }
  }
  // Timber market front and low cafe roofs on the uphill side.
@@ -208,8 +244,12 @@ function buildBoztepe(g,e){
  for(const s of [-1,1]){
   const f=frame(I,[s*13.1,-.96,D+3.37],s*.09)
   B(f,0,-.26,0,8,.52,4.74,timber,0,32)
-  e.rail(f,0,0,2.27,7.94,6)
-  for(const x of [-3.82,0,3.82])for(const z of [-2.1,2.1])B(f,x,-2.9,z,.31,5.8,.31,trim)
+  e.rail(f,0,0,2.27,7.84,6)
+  for(const side of [-1,1]){
+   e.rail(frame(f,[side*3.92,0,0],PI/2),0,0,0,4.54,4,0,true)
+   B(f,0,-.62,side*2.1,7.97,.26,.21,trim)
+  }
+  for(const x of [-3.82,0,3.82])for(const z of [-2.1,2.1])B(f,x,-3.12,z,.31,5.32,.31,trim)
   for(const x of [-1.87,1.87]){
    const t=frame(f,[x,0,0],.1*x)
    g.rod(t,[0,0,0],[0,3.31,0],.045,timber,8)
@@ -237,7 +277,7 @@ function buildBoztepe(g,e){
  // share a sag curve between the poles.
  for(const s of [-1,1]){
   const f=frame(I,[s*(W+1.11),0,0],-s*PI/2)
-  for(const u of [-16,-5,6,17])B(f,u,3,0,.118,6,.118,trim)
+  for(const u of [-16,-5,6,17])B(f,u,2.86,0,.118,6.28,.118,trim)
   for(let k=0;k<3;k++){
    const at=j=>[-16+11*k+j,5.97-.047*j*(11-j),0]
    for(let j=0;j<11;j++){
@@ -271,6 +311,17 @@ function buildBoztepe(g,e){
   }
   for(let n=0;n<21;n++)B(f,0,-.92-n*.34,.32,.61,.045,.046,pale)
  }
+ // Terminate the cable on the inland side of the promenade.
+ const [zEnd,yEnd]=liftLine[liftLine.length-1]
+ const station=frame(I,[lineX(zEnd),yEnd,zEnd],.173)
+ B(station,0,-4.78,.54,6.98,2.18,4.82,0x897f74,0,30)
+ B(station,0,-3.65,.54,7.14,.17,4.98,pale)
+ for(const s of [-1,1]){
+  B(station,s*3.24,-1.64,.54,.28,4.1,4.67,green,0,33)
+  B(station,s*3.41,-1.42,.54,.095,1.47,4.13,glass,0,34)
+ }
+ B(station,0,.53,.54,7.36,.35,5.21,red)
+ g.rod(station,[0,-.12,0],[0,.38,0],1.7,metal,16)
  const start=g.n
  edges()
  for(const s of [-1,1]){
@@ -421,6 +472,8 @@ function buildBoztepe(g,e){
  for(const s of [-1,1]){
   const f=frame(I,[-7.32+s*3.739,9.19,-14.6],s*PI/2)
   B(f,0,0,0,5.49,.144,.898,trim)
+  for(const x of [-2.58,0,2.58])for(const z of [-.38,.38])
+   B(f,x,.56,z,.078,1.13,.078,steel)
   for(const z of [-.38,.38]){
    B(f,0,.97,z,5.46,.087,.087,steel)
    B(f,0,.18,z,5.39,.078,.065,red)
