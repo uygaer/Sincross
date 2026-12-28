@@ -209,5 +209,11 @@ function buildDock(g){
   }
  })
  buildCrossings(g)
+ // A single pair of printed shutter panels, with simple impact planes.
+ const signs=sides.slice(0,2).map(([f],i)=>frame(f,[7*i,1.46,.089]))
+ const mark=g.n
+ for(const f of signs)panel(f,0,0,0,3.77856*wordScale,1.022*wordScale,iron)
  indexSurfaces(g,start)
+ g.n=mark
+ for(const f of signs)g.part(f,wallWordmark)
 }

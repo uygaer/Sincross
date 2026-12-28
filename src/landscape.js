@@ -131,10 +131,10 @@ function landscape(g,hill){
  // The two logos sit flush on the perimeter. Index one plane rather than
  // thousands of letter triangles for bullet impacts.
  function finish(start,x,y){
-  const frames=[-1,1].map(s=>frame(I,[s*(W-.024),y,s*x],-s*PI/2))
+  const frames=[-1,1].map(s=>frame(I,[s*(W-.041),y,s*x],-s*PI/2))
   const mark=g.n
   g.face([[-W,0,D],[W,0,D],[W,0,-D],[-W,0,-D]],pale,1)
-  for(const f of frames)panel(f,0,0,0,3.77856,1.022,dark)
+  for(const f of frames)panel(f,0,0,0,3.77856*wordScale,1.022*wordScale,dark)
   indexSurfaces(g,start)
   g.n=mark
   floor()

@@ -240,7 +240,7 @@ function buildAretias(g,e){
     if(h>1.71){
      B(face,0,h*.76,.025,l,.129,.052,timber,0,32)
      panel(face,0,h*.314,.011,.76,.44,laurel)
-     emblem(g,frame(face,[-.034,h*.314-.108,.019]),.425,pale)
+     emblem(g,frame(face,[-.034,h*.314-.108,.019]),.425)
     }
    }else if(wood){
     for(const s of [-1,1]){
@@ -263,7 +263,7 @@ function buildAretias(g,e){
       for(const y of [.178,h-.186])panel(face,u,y,.087,.054,.054,brass)
      }
      panel(face,l*.5-.404,h*.5,.066,.382,.28,laurel)
-     emblem(g,frame(face,[l*.5-.424,h*.5-.061,.074]),.242,pale)
+     emblem(g,frame(face,[l*.5-.424,h*.5-.061,.074]),.242)
     }
    }else if(well){
     if(j%2===0&&l>.68){
@@ -276,7 +276,7 @@ function buildAretias(g,e){
      if(style!=='ashlar'){
       panel(face,0,h*.51,.036,.65,1.51,laurel)
       panel(face,0,h*.51-.65,.038,.65,.043,brass)
-      emblem(g,frame(face,[-.033,h*.51-.135,.048]),.388,pale)
+      emblem(g,frame(face,[-.033,h*.51-.135,.048]),.388)
      }
     }
     if(l>1.7){
@@ -316,7 +316,7 @@ function buildAretias(g,e){
    for(const v of [-1,1])vines.push([frame(f,[0,0,.783*v],v>0?0:PI),s*1.178,1.771,.622,9])
   }
  }
- e.finish(start,-2.64,1.1)
+ e.finish(start,-2.64,1.24)
  for(const [f,x,y,z] of [[gate,1.88,7.97,.93],[gate,-2.53,7.87,.91],[gate,-.22,7.95,.86],[gate,2.31,5.03,1.02]]){
   ivy(frame(f,[x,y,z]),0,0,.92,17)
  }

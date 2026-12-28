@@ -436,15 +436,16 @@ function knifePose(p,t){
  const [x,y,z,yaw,pitch,roll,spin,open,follow]=wrist
  const swing=accent(s,.035,.322,1),pull=accent(s,0,.084,.184),trail=accent(s,.27,.52,.953)
  const breath=sin(2.37*t)*.002,step=p.pace*(.55+.45*p.boost)*(1-.75*follow)
- const stride=step*sin(p.stride)
- const point=[x+.005*stride+.72*p.swayX-.267*swing+.036*pull,
-  y+.004*cos(p.stride*2)*step+.72*p.swayY+breath+.094*swing-.041*trail-p.land*.014,
-  z-.205*swing-.077*pull]
- const hand=frame(I,point,yaw-.265*swing+.17*trail,pitch+.48*swing,
-  roll+.61*swing-.026*p.lean+.048*stride+.11*p.slide-.185*pull+.12*trail)
- const other=frame(I,[-.191748-.007*stride-.132*swing-.089*follow,
-  -.152265+breath-.07*swing-.115*(1-phase(d,.018,.51))-.057*follow+.003*cos(2*p.stride+.5)*step,
-  -.515065-.046*follow],-.97-.084*follow,.372+.03*stride-.12*open+.11*swing-.068*step,-.155+.095*follow-.12*open)
+ const angle=carryPhase(p),run=phase(p.rigRun||0,0,1)*phase(d,.36,.99)
+ const stride=step*sin(angle),sweep=run*sin(angle-.33)
+ const point=[x+.005*stride+.009*sweep-.021*run+.72*p.swayX-.267*swing+.036*pull,
+  y+.003*cos(angle*2-.6)*step-.016*run+.72*p.swayY+breath+.094*swing-.041*trail-p.land*.014,
+  z+.031*run+.012*sweep-.205*swing-.077*pull]
+ const hand=frame(I,point,yaw-.265*swing+.17*trail+.103*run,pitch+.48*swing+.028*sweep,
+  roll+.61*swing-.026*p.lean+.028*stride+.118*run+.11*p.slide-.185*pull+.12*trail)
+ const other=frame(I,[-.191748-.009*stride-.01*sweep-.132*swing-.089*follow,
+  -.152265+breath-.07*swing-.115*(1-phase(d,.018,.51))-.057*follow+.003*cos(2*angle+.5)*step-.02*run,
+  -.515065-.046*follow-.018*sweep],-.97-.084*follow,.372+.03*stride-.12*open+.11*swing-.068*step,-.155+.095*follow-.12*open)
  for(let j=0;j<3;j++)other[j]=mul(other[j],knifeOffhandScale)
  return {hand,other,spin,open}
 }

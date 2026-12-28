@@ -33,10 +33,14 @@ const gear=[
  {name:'SHOWGUN',max:7,load:sgDuration(1),empty:sgDuration(7),draw:15/24,delay:.56,damage:23,headDamage:32}
 ]
 const loadTime=p=>p.slot===4?p.shellDuration:!p.ammo?gear[p.slot].empty||gear[p.slot].load:gear[p.slot].load
-// Trim the static end of the 67-frame draw. Give the unfolding stock
-// more time than the return to the shoulder. Both accents use this clock.
-const uzoDrawFrame=t=>t*(48+13*t)
-const uzoRackAt=gear[3].draw*(sqrt(48*48+52*16.5)-48)/26-.13
+// Preserve the ready time. Ease into the stock flip, lock the two rack
+// transients to frames 16.5 and 25, then blend the shoulder catch into idle.
+const uzoContact=.39,uzoRackAt=uzoContact-.13
+function uzoDrawFrame(t){
+ const x=clamp(t)*gear[3].draw
+ const opening=max(0,1-x/uzoContact),finish=max(0,(x-.55)/.54)
+ return 16.5+53.125*(x-uzoContact)+(53.125*uzoContact-16.5)*opening*opening-3.3*finish*finish
+}
 const drawTime=(slot,o)=>slot===2&&o.butterfly?butterflyDraw:gear[slot].draw
 const spinDuration=3.75,fallTime=.46
 const inspectTime=slot=>slot===3?6.6:slot===4?2.5:slot===2?spinDuration:2.8
@@ -51,7 +55,7 @@ const spinClock=remaining=>{
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:true,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:0,fps:true}
+const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -366,6 +370,9 @@ function climb(p,keys,dt,emit){
  }
  updateAccuracy(p,dt)
 }
+// The sound engine measures distance from stride. Keep that odometer
+// independent of the hand cycle, which follows the length of each footstep.
+const carryPhase=p=>p.carryAngle??p.stride
 function movement(p,keys,aim,dt,heading=p.yaw){
  p.touchdown=false
  const x=+keys.has('KeyD')-keys.has('KeyA'),z=+keys.has('KeyS')-keys.has('KeyW')
@@ -414,6 +421,8 @@ function movement(p,keys,aim,dt,heading=p.yaw){
   p.vz=0
  }
  const dist=hypot(p.x-oldX,p.z-oldZ)
+ const gait=phase(dist/dt,walkSpeed,sprintSpeed)
+ p.carryAngle=(carryPhase(p)+(p.ground&&!p.slide?PI*min(dist/stepMetres(gait,p.crouch),dt*3.72):0))%(2*PI)
  p.stride+=dist*1.87
  p.pace=chase(p.pace,p.ground?min(1,dist/((walkSpeed-.14)*dt)):0,17,dt)
  p.boost=chase(p.boost,clamp((dist/dt-walkSpeed-.01)/(sprintSpeed-walkSpeed-.3)),9,dt)
@@ -1106,21 +1115,20 @@ class Match{
    }
    p.uzoCycle+=dt
    
-   const free=!this.fire&&!p.fireCD&&!p.mantle&&!this.aim&&!p.stow&&!p.equip&&!p.reload&&!p.selector&&!p.check
-   p.uzoRun=chase(p.uzoRun,free?p.boost*p.pace:0,free?9:23,dt)
+   const free=!this.fire&&!p.fireCD&&!p.mantle&&!this.aim&&!p.stow&&!p.reload&&!p.selector&&!p.check
+   const moving=free&&p.ground&&!p.slide&&this.keys.has('ShiftLeft')
+   p.uzoRun=chase(p.uzoRun,moving?p.boost*p.pace:0,free?9:23,dt)
    p.uzoWalk=chase(p.uzoWalk,free?p.pace:0,11,dt)
   }
   if(p.slot!==3){
-   const free=!p.check&&!p.reload&&!p.equip&&!p.rigShot&&!p.settle&&!this.aim&&!this.fire
+   // Build the locomotion layer while the draw is still playing. The
+   // viewmodel fades it in under the catch instead of leaving an idle beat.
+   const free=!p.check&&!p.reload&&!p.rigShot&&!p.settle&&!this.aim&&!this.fire&&!p.spin&&!p.slash&&!p.mantle
+   const moving=free&&p.ground&&!p.slide&&this.keys.has('ShiftLeft')
+   const goal=moving?p.pace*p.boost:0
    p.rigWalk=chase(p.rigWalk,free?p.pace:0,14,dt)
-   if(p.slot===0||p.slot===4){
-    // Do not carry a sprint into a slide or a hop. The faster return
-    // during an action affects presentation only, never the fire clock.
-    const moving=free&&p.ground&&!p.slide&&!p.mantle&&this.keys.has('ShiftLeft')
-    const goal=moving?p.pace*p.boost:0
-    p.rigRun=chase(p.rigRun,goal,free?13:29,dt)
-    if(p.rigRun<.0001&&goal===0)p.rigRun=0
-   }else p.rigRun=chase(p.rigRun,free?p.pace*p.boost:0,free?10:28,dt)
+   p.rigRun=chase(p.rigRun,goal,free?11:29,dt)
+   if(p.rigRun<.0001&&goal===0)p.rigRun=0
    p.settle=max(0,p.settle-dt)
    p.interrupt=max(0,p.interrupt-dt)
    // Clock mechanical sounds from the sampled action. A switch or

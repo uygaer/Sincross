@@ -119,3 +119,6 @@ function phase(t,a,b){
  const x=clamp((t-a)/(b-a))
  return x*x*(3-2*x)
 }
+
+// Shared distance between contacts, in metres.
+const stepMetres=(sprint,low)=>(2.02+.43*sprint)*(1-low)+1.79*low

@@ -34,7 +34,7 @@ const cabinMesh=cached(g=>{
   g.box(I,0,.04,s*1.062,.043,1.31,.046,seal)
   g.box(I,s*1.094,.09,0,.053,1.47,.06,seal)
   g.box(I,0,-.65,s*1.045,.634,.209,.028,0xc54725,.037)
-  emblem(g,frame(I,[0,-.697,s*1.066],s<0?PI:0),.234,ivory)
+  emblem(g,frame(I,[0,-.697,s*1.066],s<0?PI:0),.234)
  }
  g.box(I,0,1.095,0,1.26,.123,.889,steel,.05,2)
  for(const s of [-1,1])g.bar(I,[0,1.15,.29*s],[.24,1.49,0],.121,.09,steel)
@@ -377,7 +377,7 @@ function buildBoztepe(g,e){
      }else if(l>2.1){
       B(side,0,mid+.5*height+.006,.161,.91,.04,.06,0xffdfa3,0,3)
       panel(side,0,.515,.013,.832,.35,trim)
-      emblem(g,frame(side,[-.026,.419,.025]),.361,linen)
+      emblem(g,frame(side,[-.026,.419,.025]),.361)
      }
     }
    }else{
@@ -434,5 +434,5 @@ function buildBoztepe(g,e){
    g.rod(f,[x,.48,.24],[x,.48,.31],.111,red,8)
   }
  }
- e.finish(start,-2.36,1.13)
+ e.finish(start,-2.415,1.21)
 }

@@ -1,3 +1,22 @@
+# Sincross+ v1.1
+
+### Weapons & Animations
+- Improved sprint animations for MP7A1, GX-9, Showgun and knives.
+- Smoothed weapon switching while sprinting.
+- Refined UZO draw animation and timing.
+- Improved weapon textures and material quality.
+
+### Visuals
+- Updated arena branding with the Sincross logo.
+- Improved wall signage visibility.
+
+### Interface
+- Improved language selector visibility.
+- Fixed bot selector alignment.
+- Updated the default crosshair to a static red chevron at 65% scale.
+
+---
+
 # Sincross+ v1.0 — Major Update
 
 ### Maps & Environments
