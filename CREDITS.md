@@ -1,6 +1,6 @@
 ## Authorship
 
-A portfolio project by Uygar Güner (UYGAER). Gameplay direction, priorities and feedback by Uygar. Code, procedural artwork, documentation and tests were developed with ai assistance. The project draws inspiration from minimalist FPS prototypes.
+A project by [Hand With Gloves](https://steamcommunity.com/id/boppin/). Gameplay direction, sound/visual effects, code, design and feedback by me. Heavy lifting, code implementation and tests powered with AI assistance. The project draws inspiration from minimalist FPS prototypes.
 
 The two Karambit variants use [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) by [JUST (@teenjust500)](https://sketchfab.com/teenjust500) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adaptation separates the hands, retargets the fingers, fits the grips and uses the original UVs with compressed textures and an optional grey tint. Retain this attribution when sharing the adapted model.
 
@@ -28,8 +28,8 @@ The following GLB metadata identifies [CC BY 4.0](https://creativecommons.org/li
 
 ## Movement audio
 
-- Walking on Concrete Ver. 2 by freeeverythingxx (268513). Six selected, cleaned and level-matched footfalls.
-- Paper Slide Short by oxidvideos (478835). Trimmed and filtered for sliding.
+- Walking on Concrete Ver. 2 by freeeverythingxx.
+- Paper Slide Short by oxidvideos.
 
 ## Additional sound recordings
 
