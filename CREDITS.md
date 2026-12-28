@@ -1,6 +1,6 @@
 ## Authorship
 
-A project by [Hand With Gloves](https://steamcommunity.com/id/boppin/). Gameplay direction, sound/visual effects, code, design and feedback by me. Heavy lifting, code implementation and tests powered with AI assistance. The project draws inspiration from minimalist FPS prototypes.
+A project by [boppin](https://steamcommunity.com/id/boppin/). Gameplay direction, sound/visual effects, code, design and feedback by me. Heavy lifting, code implementation and tests powered with AI assistance. The project draws inspiration from minimalist FPS prototypes.
 
 The two Karambit variants use [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) by [JUST (@teenjust500)](https://sketchfab.com/teenjust500) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adaptation separates the hands, retargets the fingers, fits the grips and uses the original UVs with compressed textures and an optional grey tint. Retain this attribution when sharing the adapted model.
 
