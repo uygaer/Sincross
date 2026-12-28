@@ -152,15 +152,15 @@ test('knife draw, spin, no reload, and no long-range hits',()=>{
  assert.equal(match.fx.filter(f=>f.end).length,0)
 })
 test('knife reach respects cover and proximity',()=>{
- match.reset('warmup');match.select(2);step(.65)
+ match.reset('warmup');match.options.stationary=true;match.select(2);step(.65)
  const b=match.bots[0]
  Object.assign(match.p,{x:-4.68,z:7,yaw:.43,crouch:0,pitch:0})
  Object.assign(b,{x:-5.41,z:5.38})
  match.p.pitch=-.17
- match.shoot();assert.equal(b.hp,100)
+ match.shoot();step(.45);assert.equal(b.hp,100)
  match.p.x=0;match.p.yaw=0;b.x=0;b.z=5.45;match.p.pitch=-.14
- match.shoot();assert.equal(b.hp,50)
- match.shoot();assert(b.wait>0&&match.stats.kills===1)
+ match.shoot();step(.1);assert.equal(b.hp,100);step(.35);assert.equal(b.hp,50)
+ match.shoot();step(.14);assert(b.wait>0&&match.stats.kills===1);match.options.stationary=false
 })
 test('oval hit shape rejects empty space above shoulder',()=>{
  const b={x:0,z:5,step:0,pace:0,yaw:0}
@@ -284,14 +284,16 @@ test('only MP7A1 among the first three eliminates a fresh bot in one head hit, k
  for(const [slot,body,head] of [[0,36,100],[1,56,88],[2,50,80]]){
   for(const critical of [true,false]){
    const m=new Match({...defaults,bots:1},()=>{},rng(17))
+   if(slot===2){m.options.stationary=true;m.reset('warmup')}
    Object.assign(m.p,{slot,pitch:critical?.054:-.28})
    const b=m.bots[0]
    Object.assign(b,{x:0,z:9.4})
    m.shoot()
+   if(slot===2)m.advance(.14)
    assert.equal(m.critical,critical)
    assert.equal(b.hp,100-(critical?head:body))
    assert.equal(m.stats.kills,+(slot===0&&critical))
-   if(slot===2){m.p.fireCD=0;m.shoot();assert.equal(m.stats.kills,1)}
+   if(slot===2){m.p.fireCD=0;m.shoot();m.advance(.14);assert.equal(m.stats.kills,1)}
   }
  }
 })
@@ -376,7 +378,7 @@ test('crouch-only avoids a slide at sprint speed, even when rebound',()=>{
 })
 test('MP7A1 magazine, reload, names and bonus bounds',()=>{
  const m=new Match({...defaults,bots:0})
- assert.deepEqual(gear.map(g=>g.name),['MP7A1','GX-9','KARAMBITCH','UZO','SHOWGUN'])
+ assert.deepEqual(gear.map(g=>g.name),['MP7A1','GX-9','KARAMBIT FADE','UZO','SHOWGUN'])
  assert.equal(m.p.ammo,30)
  m.input('Mouse0',true)
  for(let i=0;i<28;i++)m.advance(.1)

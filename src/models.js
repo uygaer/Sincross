@@ -292,52 +292,6 @@ function effectOrigin(p,t,cam,fov,optics=viewOptics(p)){
  const ratio=tan(fov*.5)/tan(optics.fov*.5)
  return pos(cam,[tip[0]*ratio,tip[1]*ratio,tip[2]])
 }
-// The centreline turns continuously from the bolster to the point.
-// Vary width in the radial direction so the edge never kinks at the hook.
-function rubyPoint(t,w,z=0){
- const a=-.36+t*2.50,R=.104,r=R+.057*(1-t**1.67)*(w-.5)
- const x=.161+R*sin(.36)+r*sin(a),y=-.003+.78*R*(cos(.36)-cos(a))-(r-R)*cos(a)
- const tilt=.09,depth=z*(1-t*t)
- return [x,y*cos(tilt)-depth*sin(tilt),y*sin(tilt)+depth*cos(tilt)]
-}
-// karambitch-old, retained with the original finish and silhouette.
-const talon=cached(g=>{
- // Gunmetal, brushed rim and a thin red inlay on both faces.
- const loop=40
- const section=[[.019,-.006,ink],[.019,.006,ink],[.021,.009,0xb31231],
-  [.023,.009,ink],[.024,.009,alloy],[.030,.009,ink],[.033,.006,ink],
-  [.033,-.006,ink],[.030,-.009,alloy],[.024,-.009,ink],[.023,-.009,0xb31231],[.021,-.009,ink]]
- const circle=(a,[r,z])=>[cos(a)*r,sin(a)*r,z]
- for(let i=0;i<loop;i++)for(let j=0;j<section.length;j++){
-  const a=i*2*PI/loop,b=(i+1)*2*PI/loop,u=section[j],v=section[(j+1)%section.length]
-  g.face([circle(a,u),circle(a,v),circle(b,v),circle(b,u)],j===6&&i%2?0x303746:u[2],2)
- }
- g.box(I,.1,0,0,.157,.043,.03,ink,.014,2)
- for(let i=0;i<7;i++)g.box(I,.047+i*.018,0,0,.013,.047,.033,0x353743,.004,2)
- g.prism(I,[[.132,-.021],[.147,-.031],[.175,-.031],[.184,-.019],[.182,.02],[.173,.031],[.147,.031],[.132,.019]],.045,ink,2)
- for(const s of [-1,1]){
-  g.rod(I,[.162,.004,s*.022],[.162,.004,s*.024],.008,0xb31231,20,.008,2)
-  g.rod(I,[.162,.004,s*.024],[.162,.004,s*.025],.004,ink,10,.004,2)
- }
- // Taper the last strip to a single point. Both faces follow the same
- // texture coordinates along the arc, including during the ring turn.
- const layers=[[0,0],[.045,.002],[.25,.008],[.75,.012],[.944,.009],[1,0]]
- const divisions=40
- for(let i=0;i<divisions;i++)for(const sign of [-1,1]){
-  for(let j=0;j<layers.length-1;j++){
-   const [u,z]=layers[j],[v,h]=layers[j+1]
-   const face=[[i,u,z],[i,v,h],[i+1,v,h]]
-   if(i+1<divisions)face.push([i+1,u,z])
-   if(sign<0)face.reverse()
-   let a=g.n
-   g.face(face.map(([k,w,d])=>rubyPoint(k/divisions,w,d*sign)),0,7)
-   for(const index of face.length===4?[0,1,2,0,2,3]:[0,1,2]){
-    const [k,w]=face[index]
-    g.v[a+6]=k/divisions;g.v[a+7]=w;g.v[a+8]=j/4;a+=10
-   }
-  }
- }
-})
 // Vertical lens for the hands. Widen it on narrow displays to keep the
 // hook in frame without changing the player's world FOV or sensitivity.
 function handLens(slot,aspect=16/9){
@@ -452,8 +406,7 @@ function knifePose(p,t){
 function knifeView(g,p,t){
  const {hand,other,spin,open}=knifePose(p,t)
  const pivot=frame(hand,O,0,0,spin)
- if(options.oldKnife)g.part(pivot,talon)
- else g.hands.part(pivot,fadeKnife)
+ g.hands.part(pivot,fadeKnife)
  ringHand(g,hand,open)
  const left=[other[0],mul(other[2],-1),other[1],other[3]]
  // Fit the strap to the wrist, independent of the raised glove.

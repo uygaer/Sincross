@@ -1,3 +1,22 @@
+# Sincross+ v1.2
+
+### Weapons & Animations
+- Replaced synthetic knife swing sounds with recorded audio.
+- Refined Butterfly Knife attack animation and hit timing.
+- Smoothed sprint transitions during semi-automatic fire.
+- Corrected GX-9 ADS dot sight alignment.
+
+### Interface
+- Added a dedicated Training Options section.
+- Added stationary bots and restricted infinite ammo to Warmup.
+- Removed training indicators.
+- Redesigned the Survival victory screen.
+
+### Skins
+- Removed old karambit v1.
+
+---
+
 # Sincross+ v1.1
 
 ### Weapons & Animations

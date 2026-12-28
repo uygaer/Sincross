@@ -11,6 +11,7 @@ const sgStart=15/24/1.6,sgLoop=17/24/1.7,sgSeat=8/24/1.7,sgEnd=17/24/1.6
 const sgDuration=n=>sgStart+n*sgLoop+sgEnd
 const shellAt=i=>sgStart+i*sgLoop+sgSeat
 const pelletPower=(d,critical)=>Math.round((critical?gear[4].headDamage:gear[4].damage)*mix(1,.23,phase(d,7,28)))
+const butterflySwing=.436,butterflyContact=.128
 const butterflyDraw=.62,butterflyRate=1.8,butterflyDisplay=7.79
 // The last spin is faster in the source. Ease to its native frame rate
 // before the turns, then play the authored open catch into the idle grip.
@@ -28,7 +29,7 @@ const butterflyContacts=[
 const gear=[
  {name:'MP7A1',selectable:true,max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
  {name:'GX-9',singleOnly:true,max:12,load:92/60,empty:107/60,draw:.55,delay:.172,damage:56,headDamage:88},
- {name:'KARAMBITCH',max:0,load:0,draw:.365,delay:.388,damage:50,headDamage:80},
+ {name:'KARAMBIT FADE',max:0,load:0,draw:.365,delay:.388,damage:50,headDamage:80},
  {name:'UZO',selectable:true,max:32,load:uzoTactical,empty:uzoEmpty,draw:1.09,delay:.075,damage:24,headDamage:60},
  {name:'SHOWGUN',max:7,load:sgDuration(1),empty:sgDuration(7),draw:15/24,delay:.56,damage:23,headDamage:32}
 ]
@@ -55,7 +56,7 @@ const spinClock=remaining=>{
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={butterfly:true,oldKnife:false,sandGlove:false,arena:0,coach:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
+const defaults={butterfly:true,sandGlove:false,arena:0,stationary:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -176,7 +177,7 @@ function trace(o,d,bots){
 }
 function player(){
  return {x:0,y:0,z:11,yaw:0,pitch:-.023,vx:0,vy:0,vz:0,hp:100,ammo:capacity,
-  rigShot:0,settle:0,interrupt:0,priorCheck:0,priorShell:0,pumpQueued:false,lastShot:false,rigWalk:0,rigRun:0,shellCount:1,shellIndex:0,shellDuration:gear[4].load,burstIndex:0,kickSide:0,recoilSide:0,landing:0,braked:0,hops:0,check:0,slot:0,stored:gear.map(g=>g.max),semi:false,semiModes:[false,true,false,false,false],selector:0,stow:0,nextSlot:-1,bfIdle:0,uzoAim:0,uzoOut:0,uzoCycle:0,uzoRun:0,uzoWalk:0,equip:0,slash:0,cutFrom:0,spin:0,peek:0,peekSpeed:0,mantle:null,launchSpeed:0,launchY:0,brushX:0,brushZ:0,climbOffset:0,latched:0,buffer:0,
+  contact:0,swingMoving:false,runRecovery:0,rigShot:0,settle:0,interrupt:0,priorCheck:0,priorShell:0,pumpQueued:false,lastShot:false,rigWalk:0,rigRun:0,shellCount:1,shellIndex:0,shellDuration:gear[4].load,burstIndex:0,kickSide:0,recoilSide:0,landing:0,braked:0,hops:0,check:0,slot:0,stored:gear.map(g=>g.max),semi:false,semiModes:[false,true,false,false,false],selector:0,stow:0,nextSlot:-1,bfIdle:0,uzoAim:0,uzoOut:0,uzoCycle:0,uzoRun:0,uzoWalk:0,equip:0,slash:0,cutFrom:0,spin:0,peek:0,peekSpeed:0,mantle:null,launchSpeed:0,launchY:0,brushX:0,brushZ:0,climbOffset:0,latched:0,buffer:0,
   stride:0,pace:0,crouch:0,slide:0,slideCD:0,jump:0,ground:true,coyote:.08,
   ads:0,aimCue:false,kick:0,recoil:0,lean:0,flash:0,land:0,impact:0,instability:0,heat:0,swayX:0,swayY:0,reload:0,fireCD:0,
   hurt:0,attacker:0,down:0,guard:0,regen:0,boost:0}
@@ -338,7 +339,7 @@ function grab(p,m){
  Object.assign(m,{t:0,duration:.535+.18*m.rise,x:p.x,z:p.z,y:p.y,
   eye:eye[1],pitch:p.pitch,speed:min(4.2,max(0,p.vx*m.nx+p.vz*m.nz))})
  p.mantle=m
- p.pumpQueued=false;p.bfIdle=p.rigShot=p.settle=p.interrupt=p.jump=p.coyote=p.slide=p.latched=p.check=p.spin=p.slash=p.reload=p.buffer=0
+ p.pumpQueued=false;p.contact=p.runRecovery=p.bfIdle=p.rigShot=p.settle=p.interrupt=p.jump=p.coyote=p.slide=p.latched=p.check=p.spin=p.slash=p.reload=p.buffer=0
  p.vx=p.vy=p.vz=0;p.ground=false
 }
 function climb(p,keys,dt,emit){
@@ -530,6 +531,8 @@ function separateBots(bots){
  }
 }
 class Match{
+ get unlimited(){return this.mode==='warmup'&&!!this.options.unlimited}
+ get stationary(){return this.mode==='warmup'&&!!this.options.stationary}
  constructor(options,emit=()=>{},random=Math.random){
   this.options=options;this.emit=emit;this.random=random
   this.keys=new Set()
@@ -544,13 +547,12 @@ class Match{
   this.level=botLevel(this.options.difficulty);this.mode=mode
   this.skill=profileFor(this.level,mode,1)
   this.time=0;this.finished=false;this.death=null;this.report=this.noise=null;this.fireAt=this.volley=0
-  this.usedUnlimited=!!this.options.unlimited
+  this.usedUnlimited=!!this.unlimited
   this.stats={score:0,bonus:0,kills:0,heads:0,shots:0,hits:0,deaths:0,chain:0,peak:0,centers:0,moving:0,movingHits:0,top:0,hops:0,jumps:0,vaults:0}
   this.p=player()
   this.aimRandom=rng(Math.floor(this.random()*4294967296))
   this.bots=[];this.changedCount=false
   this.trainingRandom=rng(mode==='reflex'?Math.floor(this.random()*4294967296):404+arenaId)
-  this.damagePop=null
   startRules(this)
   this.marks=[]
   this.chain=0;this.hit=0;this.kill=0;this.notice='';this.fx=[];this.release()
@@ -573,7 +575,7 @@ class Match{
   if(!this.p.down&&!this.p.mantle&&!this.finished)this.p.jump=jumpWindow
  }
  syncAmmo(){
-  if(!this.options.unlimited)return
+  if(!this.unlimited)return
   this.usedUnlimited=true
   const p=this.p
   for(let i=0;i<gear.length;i++)p.stored[i]=gear[i].max
@@ -655,7 +657,7 @@ class Match{
   p.aimCue=false
   p.equip=drawTime(slot,this.options)
   p.settle=p.interrupt=p.rigShot=p.rigWalk=p.rigRun=0;p.lastShot=false
-  p.fireCD=0;this.tap=false
+  p.contact=p.runRecovery=p.fireCD=0;this.tap=false
   this.emit(slot===2?'drawKnife':slot===0?'mpLift':slot===1?'gxLift':'switch')
  }
  look(dx,dy){
@@ -667,7 +669,7 @@ class Match{
   p.swayY=clamp(p.swayY+dy*.000064,-.014,.014)
  }
  reload(){
-  if(this.options.unlimited)return
+  if(this.unlimited)return
   const p=this.p
   const item=gear[p.slot]
   if(p.slot===1&&p.fireCD&&!p.ammo)return
@@ -689,20 +691,27 @@ class Match{
    this.fx.push({at:at.slice(),v:[(r()-.5)*force,r()*force*.71,(r()-.5)*force],life:.14+r()*.28,c:i%3?c:0xfff5b7,size:.013+r()*.014*force})
   }
  }
- shoot(){
+ shoot(contact=false){
   if(this.finished||this.p.down||this.countdown||this.p.reload)return
   const p=this.p,s=this.stats,o=eyePos(p),cam=cameraOf(p),dir=shotVector(p,cam,this.aimRandom)
   const item=gear[p.slot],blade=p.slot===2,sidearm=p.slot===1
-  let {target:b,critical,distance,end,surface}=trace(o,dir,this.bots)
   if(this.practice&&!this.target){p.buffer=0;return}
   p.check=0
-  const moving=!p.ground||hypot(p.vx,p.vz)>1
-  if(moving)s.moving++
-  s.shots++;p.fireCD=item.delay;p.buffer=0
+  const moving=contact?p.swingMoving:!p.ground||hypot(p.vx,p.vz)>1
+  if(!contact){
+   if(moving)s.moving++
+   s.shots++;p.fireCD=item.delay;p.buffer=0
+   if(blade){
+    p.cutFrom=p.spin;p.spin=0
+    p.slash=p.fireCD=this.options.butterfly?butterflySwing:item.delay
+    this.emit('swipe')
+    // Resolve reach and cover at blade contact, not on button down.
+    if(this.options.butterfly){p.swingMoving=moving;p.contact=butterflyContact;return}
+   }else p.runRecovery=max(.66,item.delay+.21)
+  }
+  let {target:b,critical,distance,end,surface}=trace(o,dir,this.bots)
   if(!blade&&this.bots.length)this.noise={x:Math.round(p.x/5)*5,z:Math.round(p.z/5)*5,y:1.55,time:this.time}
   if(blade){
-   p.cutFrom=p.spin;p.spin=0;p.slash=item.delay
-   this.emit('swipe')
    // A short in-game arc forgives slight offsets without reaching through a wall.
    if(!b||distance>2.06){
     b=null;critical=false;let best=.835
@@ -716,7 +725,7 @@ class Match{
     }
    }
   }else{
-   if(!this.options.unlimited)p.ammo--
+   if(!this.unlimited)p.ammo--
    if(p.slot!==3){
     p.settle=0;p.lastShot=p.ammo===0
     p.rigShot=p.slot===4?p.fireCD:.55
@@ -774,7 +783,6 @@ class Match{
  }
  applyHit(b,critical,end,amount){
    const p=this.p,s=this.stats,item=gear[p.slot],blade=p.slot===2
-   this.damagePop={amount:min(b.hp,amount),time:this.time}
    this.hit=.139;this.critical=critical
    b.hp-=amount;b.hit=1
    this.burst(end,6,0xff8738,2.75)
@@ -794,7 +802,7 @@ class Match{
     this.emit(critical?'head':'kill')
     this.burst([b.x,1.18,b.z],23,0xd5e1ec,5.9)
     p.hp=min(100,p.hp+(this.survival?survivalHeal:9))
-    if(!this.options.unlimited&&(p.slide||!p.ground)){
+    if(!this.unlimited&&(p.slide||!p.ground)){
      const before=blade?p.stored[0]:p.ammo
      const added=min(6,(blade?capacity:item.max)-before)
      if(blade)p.stored[0]+=added
@@ -819,6 +827,10 @@ class Match{
    return
   }
   b.hit*=exp(-dt*16)
+  if(this.stationary){
+   b.vx=b.vz=b.pace=b.strideX=b.strideZ=b.wind=0
+   return
+  }
   if(this.death){
    // Survivors disperse instead of continuing to track the fallen player.
    const now=this.death.start+this.death.age
@@ -976,7 +988,7 @@ class Match{
   this.p.hurt=max(0,this.p.hurt-dt)
   this.p.flash=max(0,this.p.flash-dt)
   for(const b of this.bots)this.enemy(b,dt,null)
-  separateBots(this.bots)
+  if(!this.stationary)separateBots(this.bots)
  }
  // Aim already uses the newest mouse delta. Only movement integrates the
  // turn over this frame, sampling the midpoint of each physics interval.
@@ -1042,7 +1054,7 @@ class Match{
     }
     return
    }
-   if(this.options.unlimited&&(!this.usedUnlimited||p.reload||p.ammo!==gear[p.slot].max))this.syncAmmo()
+   if(this.unlimited&&(!this.usedUnlimited||p.reload||p.ammo!==gear[p.slot].max))this.syncAmmo()
   }
   const item=gear[p.slot]
   if(!p.mantle&&this.keys.has('KeyT')){
@@ -1092,12 +1104,15 @@ class Match{
     const lift=gravity*flight*.5+rise/flight
     if(lift>liftSpeed){
      p.vy+=min(11.65,lift)-liftSpeed
-     this.emit('swipe')
+     this.emit('launch')
     }
     this.launched=this.splits.length
    }
   }
   p.kickSide*=exp(-dt*26)
+  // Hold a stable firing pose between taps. Only the viewmodel recovers.
+  p.runRecovery=max(0,p.runRecovery-dt)
+  const carryWeight=1-phase(p.runRecovery,0,.22)
   if(p.slot===2&&this.options.butterfly)p.bfIdle+=max(0,dt-p.equip)
   if(p.slot===3){
    const active=this.aim&&!p.equip&&!p.reload&&!p.selector&&!p.stow&&!p.mantle
@@ -1117,17 +1132,17 @@ class Match{
    
    const free=!this.fire&&!p.fireCD&&!p.mantle&&!this.aim&&!p.stow&&!p.reload&&!p.selector&&!p.check
    const moving=free&&p.ground&&!p.slide&&this.keys.has('ShiftLeft')
-   p.uzoRun=chase(p.uzoRun,moving?p.boost*p.pace:0,free?9:23,dt)
-   p.uzoWalk=chase(p.uzoWalk,free?p.pace:0,11,dt)
+   p.uzoRun=chase(p.uzoRun,moving?p.boost*p.pace*carryWeight:0,p.runRecovery>.22||this.fire?17:free?9:23,dt)
+   p.uzoWalk=chase(p.uzoWalk,free?p.pace*carryWeight:0,11,dt)
   }
   if(p.slot!==3){
    // Build the locomotion layer while the draw is still playing. The
    // viewmodel fades it in under the catch instead of leaving an idle beat.
    const free=!p.check&&!p.reload&&!p.rigShot&&!p.settle&&!this.aim&&!this.fire&&!p.spin&&!p.slash&&!p.mantle
    const moving=free&&p.ground&&!p.slide&&this.keys.has('ShiftLeft')
-   const goal=moving?p.pace*p.boost:0
-   p.rigWalk=chase(p.rigWalk,free?p.pace:0,14,dt)
-   p.rigRun=chase(p.rigRun,goal,free?11:29,dt)
+   const goal=moving?p.pace*p.boost*carryWeight:0
+   p.rigWalk=chase(p.rigWalk,free?p.pace*carryWeight:0,14,dt)
+   p.rigRun=chase(p.rigRun,goal,free?11:p.runRecovery||this.fire?17:29,dt)
    if(p.rigRun<.0001&&goal===0)p.rigRun=0
    p.settle=max(0,p.settle-dt)
    p.interrupt=max(0,p.interrupt-dt)
@@ -1146,6 +1161,10 @@ class Match{
   if(intro){
    p.equip=max(0,p.equip-dt)
    return
+  }
+  if(p.contact){
+   p.contact=max(0,p.contact-dt)
+   if(!p.contact&&p.slot===2&&p.slash&&!p.mantle)this.shoot(true)
   }
   const spinBefore=p.spin
   const carry=item.max&&p.fireCD>0&&this.fire&&!p.semi?max(0,dt-p.fireCD):0
@@ -1214,7 +1233,7 @@ class Match{
   if(this.finished||!this.bots.length)return
   const goal=eyePos(p)
   for(const b of this.bots)this.enemy(b,dt,goal)
-  separateBots(this.bots)
+  if(!this.stationary)separateBots(this.bots)
   if(this.survival&&p.hp<=0&&!this.death)this.eliminate()
  }
 }
