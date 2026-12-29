@@ -1,11 +1,16 @@
 # Sincross+
 
-**A single-player FPS game about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, GLSL and Web Audio. Play in **English or Turkish**.
+**A single-player FPS game about movement, aim and timing.** Built for desktop browsers with JavaScript, WebGL 2, HTML, GLSL and Web Audio. Play in **English or Turkish**.
 
-**v1.2.2** · [Download Sincross (HTML)](https://github.com/uygaer/Sincross/releases/download/v1.2.2/Sincross-v1.2.2.html) · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
+[![Play in Browser](https://img.shields.io/badge/PLAY_IN_BROWSER-238636?style=for-the-badge&logo=itchdotio&logoColor=white)](https://uygaer.github.io/Sincross/)
+[![Download HTML](https://img.shields.io/badge/DOWNLOAD_HTML-30363D?style=for-the-badge&logo=github&logoColor=white)](https://github.com/uygaer/Sincross/releases/download/v1.2.2/Sincross-v1.2.2.html)
+
+*No installation required · Free to play*
+
+**v1.2.2** · [Movement code](src/simulation.js) · [Route tests](tests/routes.cjs) · [Release notes](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Play in fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
+> **Play in Fullscreen.** Use the in-game **Fullscreen** button and allow keyboard lock if prompted. Otherwise, pressing **Ctrl+W** to crouch and move forward can close the browser tab. If your browser doesn’t support keyboard lock, rebind crouch before playing.
 
 <p align="center">
   <img src="./sincross-banner.jpg" width="720" alt="Sincross Arena FPS">
@@ -13,15 +18,15 @@
 
 ## Play
 
-Download the HTML build from the latest release and open it in a desktop browser with WebGL 2. The file includes all runtime assets. The [download page](docs/index.html) links to the latest release.
+[Play directly in your browser](https://uygaer.github.io/Sincross/) or download the standalone HTML build from the [latest release](https://github.com/uygaer/Sincross/releases/latest). Both versions include all runtime assets and require a desktop browser with WebGL 2.
 
-**Language** · Turkish is the default. Select **EN** in the main menu to switch to English or **TR** to switch back. You can also use **Settings → General → Language** while paused. The change takes effect immediately. Your browser remembers your choice when local storage is available.
+**Language** · Turkish is the default. Select **EN** in the main menu to switch to English. You can also use **Settings → General → Language**. The change takes effect immediately. Your browser remembers your choice.
 
 For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play**. Explore the expanded routes, cover positions and vertical traversal in the redesigned arenas. Try the same routes in **Assault** with bots returning fire.
 
 | Mode | Objective |
 | --- | --- |
-| Survival (default) | Clear eight stages on one life. Recover 10 HP per kill and 20 HP between stages, up to 100 HP. |
+| Survival | Clear eight stages on one life. Recover 10 HP per kill and 20 HP between stages, up to 100 HP. |
 | Assault | Chain kills to score points in 60, 90 or 120 seconds. |
 | Warmup | Practice with unlimited time and bots that hold their fire. |
 | Reflex | Hit 24 targets across speed, tracking and single-shot drills. |
@@ -32,15 +37,16 @@ For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play
 | Action | Input |
 | --- | --- |
 | Move Forward / Backward, Left / Right | W / S, A / D |
-| Sprint / Jump | Left Shift / Space |
+| Jump | Space |
+| Sprint | Left Shift |
 | Crouch Only | Left Ctrl |
-| Crouch / Slide | V (only while sprinting) |
+| Crouch & Slide | C (only while sprinting) |
 | Vault | T (near a ledge) |
-| Lean Left / Lean Right | Q / E |
+| Lean Right / Lean Left | E / Q |
 | Fire | LMB |
 | Aim Down Sights / ADS | RMB |
 | MP7A1 / GX-9 / Knife / UZO / Showgun | 1 / 2 / 3 / 4 / 5 |
-| Reload | R / B |
+| Reload | R |
 | Fire Mode | B |
 | Inspect Weapon | F |
 | Performance Overlay | O |
@@ -68,7 +74,7 @@ I'm still very much at the beginning of my journey as a game developer. With the
 
 I still have a lot to learn and plenty to improve, but I'm proud of how far this project has come.
 
-**· boppin**
+**· [boppin](https://steamcommunity.com/id/boppin/)**
 
 ## Run the tests
 
@@ -83,6 +89,4 @@ The ten suites cover movement and combat, accuracy, mantling, multi-level traver
 ## Repository scope
 
 The [source directory](src/) contains gameplay, input, interface, rendering, audio and animation implementation for portfolio review. The playable [release HTML](https://github.com/uygaer/Sincross/releases/latest) is the original standalone export. This public source snapshot deliberately excludes generated runtime asset banks, original GLB models, audio recordings, textures and authoring files. It is not a complete runnable build project; the published HTML includes the runtime data needed to play. Editing a module changes the gameplay tests that load it.
-
-I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
 
