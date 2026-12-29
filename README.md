@@ -21,7 +21,7 @@ For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play
 
 | Mode | Objective |
 | --- | --- |
-| Survival (default) | Clear eight stages on one life. Recover 10 HP per kill and 20 HP between stages, up to 100 HP. |
+| Survival | Clear eight stages on one life. Recover 10 HP per kill and 20 HP between stages, up to 100 HP. |
 | Assault | Chain kills to score points in 60, 90 or 120 seconds. |
 | Warmup | Practice with unlimited time and bots that hold their fire. |
 | Reflex | Hit 24 targets across speed, tracking and single-shot drills. |
@@ -32,15 +32,16 @@ For a quick first run, select **Aretias / Mendirek / Boztepe → Warmup → Play
 | Action | Input |
 | --- | --- |
 | Move Forward / Backward, Left / Right | W / S, A / D |
-| Sprint / Jump | Left Shift / Space |
+| Jump | Space |
+| Sprint | Left Shift |
 | Crouch Only | Left Ctrl |
-| Crouch / Slide | V (only while sprinting) |
+| Crouch & Slide | C (only while sprinting) |
 | Vault | T (near a ledge) |
-| Lean Left / Lean Right | Q / E |
+| Lean Right / Lean Left | E / Q |
 | Fire | LMB |
 | Aim Down Sights / ADS | RMB |
 | MP7A1 / GX-9 / Knife / UZO / Showgun | 1 / 2 / 3 / 4 / 5 |
-| Reload | R / B |
+| Reload | R |
 | Fire Mode | B |
 | Inspect Weapon | F |
 | Performance Overlay | O |
@@ -68,7 +69,7 @@ I'm still very much at the beginning of my journey as a game developer. With the
 
 I still have a lot to learn and plenty to improve, but I'm proud of how far this project has come.
 
-**· boppin**
+**· [boppin](https://steamcommunity.com/id/boppin/)**
 
 ## Run the tests
 
@@ -83,6 +84,4 @@ The ten suites cover movement and combat, accuracy, mantling, multi-level traver
 ## Repository scope
 
 The [source directory](src/) contains gameplay, input, interface, rendering, audio and animation implementation for portfolio review. The playable [release HTML](https://github.com/uygaer/Sincross/releases/latest) is the original standalone export. This public source snapshot deliberately excludes generated runtime asset banks, original GLB models, audio recordings, textures and authoring files. It is not a complete runnable build project; the published HTML includes the runtime data needed to play. Editing a module changes the gameplay tests that load it.
-
-I used OpenAI Codex to help implement the code, procedural artwork, documentation and tests. See [credits and third-party licenses](CREDITS.md) and [usage terms](LICENSE.md).
 
