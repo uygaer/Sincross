@@ -1,3 +1,35 @@
+# Sincross+ v1.2.3 — Knife & Animation Update
+
+### Butterfly
+
+- Reworked draw and inspect animations with smoother wrist, finger and blade movements.
+- Increased draw and inspect animation speed by 5%.
+- Improved blade rotations, grip transitions and sound synchronization.
+- Optimized inspection endings and transitions back to the idle pose.
+
+### Karambit
+
+- Added Karambit as a selectable knife.
+- Introduced custom [Artem Dubinin](https://www.fab.com/listings/ccff0d84-8219-4daf-9859-348b393b3d83)'s draw and inspect animations.
+- Added four attack variations with attack chaining.
+- Implemented custom sprint animations and synchronized sound effects.
+- Added dedicated materials, normal mapping and surface details.
+
+### Gameplay & Interface
+
+- Added knife selection under Settings → Skins.
+- Knife preferences are saved automatically across sessions.
+- Improved transitions between knives and firearms.
+- Integrated knife selection into Parkour mode.
+
+### Performance & Stability
+
+- Implemented on-demand loading for Karambit models and textures.
+- Improved animation interpolation and action transitions.
+- Optimized knife material rendering.
+
+---
+
 # Sincross+ v1.2.2
 
 ### Weapons & Viewmodels

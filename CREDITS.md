@@ -55,7 +55,7 @@ The stereo environmental takes `shore.wav`, `yard.wav` and `hill.wav` were gener
 ## Technical Notes
 
 Some Weapon models, textures, rigs and animations were adapted to suit the game's mechanics and visual design.
-Rebuild the optional asset cache with Python, NumPy, SciPy and Pillow using `python art/122/bake.py`. The normal build uses the included cache and needs none of those third-party dependencies.
+Rebuild the optional asset cache with Python, NumPy, SciPy and Pillow using `python art/122/bake.py` in the full development tree. The public source snapshot excludes the asset cache and original assets.
 
 ## Removed Assets
 
