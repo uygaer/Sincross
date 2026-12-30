@@ -92,9 +92,10 @@ uniform vec3 feet[10];
 uniform vec4 palm;
 uniform vec2 pressure;
 uniform sampler2DShadow depthMap;
-uniform bool sandGlove;
+
+uniform int combatAccent;
 uniform highp sampler2D gloveColor,gloveNormal,gloveORM;
-uniform highp sampler2D mpTex,x4Tex,bfTex,sgTex;
+uniform highp sampler2D mpTex,x4Tex,x4Detail,bfTex,sgTex,karTex,karDetail;
 uniform highp sampler2D uzoTex,surfaceTex,logoTex;
 
 ${projectionGLSL}
@@ -468,27 +469,43 @@ void main(){
   }
  }
  if(mat>=20&&mat<=25){
-  vec3 surface=mat==21?texture(mpTex,C.xy,-.22).rgb:mat==22?texture(x4Tex,C.xy).rgb:mat==23?texture(bfTex,C.xy).rgb:mat==25?texture(sgTex,C.xy,-.22).rgb:texture(uzoTex,C.xy,-.22).rgb;
-  // Match pre-existing receiver UVs. Leave gloves, sights cutout, shells
-  // and the two unrelated weapon materials on their original shading path.
-  bool receiver=mat==21||(mat==20&&C.x<.5)||(mat==25&&C.x<.666667);
+  // Keep both optional texture reads inside the Karambit material.
+  vec3 surface;
   float finish=.5;
-  if(receiver){
-   vec2 tile=mat==21?2.*C.xy:mat==20?2.*C.xy+vec2(2.,0.):C.xy*vec2(1.5,1.)+vec2(1.);
-   vec2 uv=tile/vec2(3.,2.);
-   vec3 detail=texture(surfaceTex,uv).rgb;
-   n=mappedNormal(n,tile,(detail.rg*2.-1.)*.74);
-   finish=clamp(detail.b,.21,.91);
-  }
-  if(sandGlove&&C.x>.5&&C.y<.5&&mat==20){
-   float grain=dot(surface,vec3(.295,.59,.115));
-   surface=vec3(.95,.78,.56)*sqrt(grain)*1.17;
+  bool receiver=mat==22||mat==21||(mat==20&&C.x<.5)||(mat==25&&C.x<.666667)||mat==24;
+  if(mat==22){
+   vec3 detail=texture(x4Detail,C.xy,-.14).rgb;
+   n=mappedNormal(n,C.xy,(detail.rg*2.-1.)*.78);
+   finish=clamp(detail.b,.22,.95);
+   surface=texture(x4Tex,C.xy,-.14).rgb;
+   surface*=vec3(.82,.84,.86);
+  }else if(mat==24){
+   // Use the plain steel beside the engraving on both material layers.
+   vec2 steel=C.xy;
+   float blank=smoothstep(.573,.586,steel.x)*(1.-smoothstep(.665,.684,steel.x))
+              *smoothstep(.721,.737,steel.y)*(1.-smoothstep(.831,.845,steel.y));
+   vec2 plain=vec2(.69+.15*(steel.x-.63),steel.y);
+   surface=mix(texture(karTex,steel,-.25).rgb,texture(karTex,plain,-.25).rgb,blank);
+   vec3 detail=mix(texture(karDetail,steel).rgb,texture(karDetail,plain).rgb,blank);
+   surface*=mix(1.,.63,smoothstep(.15,.72,surface.g));
+   n=mappedNormal(n,C.xy,(detail.rg*2.-1.)*.78);
+   finish=clamp(detail.b,.22,.88);
+  }else{
+   surface=mat==21?texture(mpTex,C.xy,-.22).rgb:mat==23?texture(bfTex,C.xy).rgb:mat==25?texture(sgTex,C.xy,-.22).rgb:texture(uzoTex,C.xy,-.22).rgb;
+   if(receiver){
+    vec2 tile=mat==21?2.*C.xy:mat==20?2.*C.xy+vec2(2.,0.):C.xy*vec2(1.5,1.)+vec2(1.);
+    vec2 uv=tile/vec2(3.,2.);
+    vec3 detail=texture(surfaceTex,uv).rgb;
+    n=mappedNormal(n,tile,(detail.rg*2.-1.)*.74);
+    finish=clamp(detail.b,.21,.91);
+   }
   }
   vec3 r=reflect(v,n);
   float rim=pow(1.-min(1.,abs(dot(n,v))),3.);
   float key=max(0.,dot(n,normalize(vec3(-.42,.75,.48))));
   float highlight=pow(max(dot(r,normalize(vec3(-.58,.7,.41))),0.),receiver?mix(67.,14.,finish):30.);
   float metal=receiver?mix(.89,.36,finish):mat>20?.72:.12;
+  if(mat==22)metal=mix(.78,.12,smoothstep(.33,.76,finish));
   float strip=1.-smoothstep(.01,.23,abs(dot(r,vec3(.48,.68,.44))-.21));
   lit=surface*(.81+.41*key+.15*n.y+.2*metal*strip);
   if(receiver){
@@ -524,18 +541,27 @@ void main(){
   if(C.z<.1)lit=vec3(.46,.017,.046)+.32*stripe;
   if(C.z>.92)lit=vec3(1.,.37,.32)+.46*stripe;
  }
- if(mat==13||mat==57){
+ if(mat==13||mat==59||mat==58){
   // Tangent frame follows the deformed triangle. UV island handedness
   // can change between the fingers and across the mirrored vault hand.
   vec2 uv=C.xy;
   vec3 texel=texture(gloveColor,uv).rgb;
   float value=dot(texel,vec3(.30,.56,.14));
-  float sand=smoothstep(.08,.24,texel.r-texel.b);
-  float leather=mix(.115+1.16*value,.08+.49*value,sand);
-  if(!sandGlove&&uv.x<.6667)texel=vec3(1.,.986,.966)*leather;
+  vec3 material=texture(gloveORM,uv).rgb;
+  if(mat==58){
+   // Panel coverage is baked in the unused blue channel of the surface map.
+   vec3 dye=combatAccent==0?vec3(.42,1.19,1.18):combatAccent==1?vec3(1.17,1.22,1.28):vec3(1.43,.31,.38);
+   texel=mix(texel,dye*value,smoothstep(.08,.91,material.b));
+  }
+  if(mat==59){
+   vec3 dye=combatAccent==0?vec3(.45,1.28,1.25):combatAccent==1?vec3(1.27,1.31,1.34):vec3(1.53,.46,.51);
+   texel=mix(texel,dye*value,smoothstep(.035,.96,material.b));
+  }
   vec2 slope=texture(gloveNormal,uv).rg*2.-1.;
   slope.y=-slope.y;
-  vec2 surface=texture(gloveORM,uv).rg;
+  if(mat==58)slope.x*=2.;
+  if(mat==59)slope*=vec2(1.8,1.2);
+  vec2 surface=material.rg;
   vec3 dp=dFdx(P),dq=dFdy(P);
   vec2 du=dFdx(uv),dv=dFdy(uv);
   vec3 xp=cross(dq,n),yp=cross(n,dp);
@@ -547,10 +573,22 @@ void main(){
   float spec=pow(max(0.,dot(h,face)),mix(78.,6.,r*r));
   float occlusion=surface.x*C.z;
   float edge=pow(1.-f,3.);
-  vec3 shadeColor=mix(vec3(.48,.51,.56),vec3(.87,.93,1.),.5+.5*face.y);
-  vec3 keyLight=vec3(.55,.48,.40)*max(0.,dot(face,sun));
-  lit=texel*(shadeColor+keyLight)+vec3(.25,.29,.33)*edge*(1.-.63*r);
-  lit+=vec3(1.,.94,.85)*(.024+.40*(1.-r)*(1.-r))*spec;
+  if(mat==59){
+   // Broad skylight on the weave, tighter reflection on the molded guard.
+   // Vertex cavity and the material mask modulate both lobes together.
+   float fabric=smoothstep(.57,.85,r);
+   float grazing=edge*(.6+.4*face.y);
+   float wrap=max(0.,.14+.86*dot(face,sun));
+   vec3 ambient=mix(vec3(.48,.44,.405),vec3(.91,.97,1.),.5+.5*face.y);
+   lit=texel*(ambient+vec3(.54,.484,.42)*wrap);
+   lit+=vec3(.94,.97,1.)*(grazing*mix(.16,.104,fabric)+
+        spec*mix(.145,.046,fabric));
+  }else{
+   vec3 shadeColor=mix(vec3(.48,.51,.56),vec3(.87,.93,1.),.5+.5*face.y);
+   vec3 keyLight=vec3(.55,.48,.40)*max(0.,dot(face,sun));
+   lit=texel*(shadeColor+keyLight)+vec3(.25,.29,.33)*edge*(1.-.63*r);
+   lit+=vec3(1.,.94,.85)*(.024+.40*(1.-r)*(1.-r))*spec;
+  }
   lit=(lit+.012)*occlusion+vec3(.18,.064,.017)*flash*max(0.,-P.z-.19);
  }else if(mat==6||mat==11){
   vec3 q=localPoint;

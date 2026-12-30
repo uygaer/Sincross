@@ -229,6 +229,14 @@ function lobbyAim(torso,hero){
  return frame(torso,[.012+.004*drift,1.478+.008*breath,.515+.004*breath],
   PI-.131+.009*drift,-.019+.007*breath,-.022)
 }
+// Rendering and shot queries share the same stride and knee lift.
+function legPose(torso,step,pace,side,forward,s,lean=0,fall=0){
+  const phase=sin(step)*s*pace,lift=max(0,cos(step)*s*pace)
+  const hip=pos(torso,[s*.104,.822,0])
+  const foot=[s*.164+.147*phase*side,.12+.126*lift,s*.071+.213*phase*forward-.05*lift]
+  const knee=[s*.139+.062*phase*side-.105*lean*fall,.46+.08*lift-(.25+.06*s*lean)*fall,.075+.107*phase*forward+.087*lift+.23*fall]
+  return {phase,lift,hip,foot,knee}
+}
 function runner(g,f,step,pace,hit,hero=false,b=null){
  const side=b?.strideX||0,forward=b?.strideZ||0
  const firing=b?.firePose||0,aim=b?.wind?1:0
@@ -246,10 +254,7 @@ function runner(g,f,step,pace,hit,hero=false,b=null){
  g.part(torso,body)
  g.part(frame(torso,[0,1.699,.041],hero?.345+(hero.yaw||0):.067*sway,hero?.076+(hero.pitch||0):-.16*hit-.035*firing+.34*fall+.09*lean*fall),helmet)
  for(const s of [-1,1]){
-  const phase=sin(step)*s*pace,lift=max(0,cos(step)*s*pace)
-  const hip=pos(torso,[s*.104,.822,0])
-  const foot=[s*.164+.147*phase*side,.12+.126*lift,s*.071+.213*phase*forward-.05*lift]
-  const knee=[s*.139+.062*phase*side-.105*lean*fall,.46+.08*lift-(.25+.06*s*lean)*fall,.075+.107*phase*forward+.087*lift+.23*fall]
+  const {phase,lift,hip,foot,knee}=legPose(torso,step,pace,side,forward,s,lean,fall)
   segment(g,I,hip,pos(f,knee),1.19);segment(g,f,knee,foot,.96)
   g.part(frame(f,knee),kneepad)
   g.part(frame(f,sub(foot,[0,.112,0]),s*.16+.14*side*pace,-lift*.32),boot)
@@ -296,7 +301,8 @@ function effectOrigin(p,t,cam,fov,optics=viewOptics(p)){
 // hook in frame without changing the player's world FOV or sensitivity.
 function handLens(slot,aspect=16/9){
  if(slot===4)return showgunLens
- if(slot===0||slot===1)return 57*rad
+ if(slot===1)return 60.5*rad
+ if(slot===0)return 57*rad
  return (slot===2?57+6*(1-phase(aspect,4/3,1.68)):62)*rad
 }
 
@@ -305,6 +311,7 @@ function handLens(slot,aspect=16/9){
 const hipFocal=1.109*1.15
 const aimFocal=[1.49,1.77,hipFocal,1.31,1.63]
 function viewOptics(p,aspect=16/9){
+ if(p.bfExit&&gear[p.slot].draw-p.equip<butterflyLower)p=p.bfExit
  const lens=handLens(p.slot,aspect)
  const aim=p.slot===2?0:p.slot===3?max(p.ads,p.uzoAim):p.ads
  const raised=phase(aim,0,.95)
@@ -341,8 +348,19 @@ function wristTrack(keys){
  }
 }
 function firstPerson(g,p,t){
+ const age=p.bfExit?gear[p.slot].draw-p.equip:1
+ if(age<butterflyLower){
+  importedView(g,p.bfExit,t,age/butterflyLower)
+  return
+ }
  if(p.slot===3)uzoView(g,p,t)
  else importedView(g,p,t)
+ // Keep the incoming hands below the frame at the cut. The authored
+ // contact frames on the next gun are untouched.
+ if(age<butterflyHandoff){
+  const drop=[.03,.09,0,.155,.02][p.slot]*(1-phase(age,butterflyLower,butterflyHandoff))
+  for(const part of g.hands.parts.values())if(part.count)part.frames[10]-=drop
+ }
 }
 
 // Keep contact points on the lip even when the view FOV changes. Project

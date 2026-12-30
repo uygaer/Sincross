@@ -1,34 +1,7 @@
-// One UZO vertex buffer, UV atlas and weight stream. Only draw the arm subset.
-// The original complete model and its 13 clips still use uzoFrame, unchanged.
-const sharedArms=uzoMesh.subarray(0,loadout.armVertices*10)
-sharedArms.skin=uzoMesh.skin.subarray(0,loadout.armVertices*8)
-sharedArms.pose=new Float32Array(53*12)
-sharedArms.indices=(()=>{
- const ids=uzoMesh.indices,keep=[],leftCloth=[]
- for(let i=0;i<loadout.armIndices;i+=3){
-  if(i<loadout.sleeveIndices){
-   let arm=true
-   for(let j=i;j<i+3;j++){
-    const off=ids[j]*8
-    let weight=0
-    for(let k=0;k<4;k++){
-     const b=sharedArms.skin[off+k]
-     if(b>=2&&b<=6||b>=27&&b<=31)weight+=sharedArms.skin[off+4+k]
-    }
-    if(weight<.6)arm=false
-   }
-   if(!arm)continue
-   // Keep the left sleeve at the end of the same index stream. The
-   // shotgun can skip it without another VAO, draw call or copy of the skin.
-   if(sharedArms.skin[8*ids[i]]<26){
-    leftCloth.push(ids[i],ids[i+1],ids[i+2]);continue
-   }
-  }
-  keep.push(ids[i],ids[i+1],ids[i+2])
- }
- sharedArms.bareCount=keep.length
- return new Uint16Array(keep.concat(leftCloth))
-})()
+// Pose scratch only. The weapon tracks drive both fitted glove rigs.
+const sharedArms={pose:new Float32Array(53*12)}
+function useCombat(){return typeof options==='undefined'||options.combatGloves!==false}
+function activeHands(){return useCombat()?combatMesh():tacticalMesh()}
 // Lower the MP7 tube by 4.5 mm. Leave the rail clamp fixed and shorten
 // only the riser between the clamp and housing. Coordinates are bind-space.
 const mpEye=[.00118,.0773,0]
@@ -62,13 +35,13 @@ for(const [i,d] of rigs125.entries()){
  d.stride=(53+d.bones.length)*8
  d.tmp=new Float32Array(d.stride)
 }
-function sampleRig(d,key,t,weight=1){
+function sampleRig(d,key,t,weight=1,firstBone=0){
  if(weight<=0)return
  const [first,last,duration]=d.clips[key]
  const f=clamp(t/duration)*last,lo=Math.floor(f),u=f-lo
  const a=(first+lo)*d.stride,b=(first+min(lo+1,last))*d.stride
  const src=d.samples,tmp=d.tmp,s=d.scale
- for(let j=0;j<d.stride;j+=8){
+ for(let j=firstBone*8;j<d.stride;j+=8){
   const x=a+j,y=b+j
   const flip=src[x]*src[y]+src[x+1]*src[y+1]+src[x+2]*src[y+2]+src[x+3]*src[y+3]<0?-1:1
   let q0=mix(src[x],flip*src[y],u)*s[0],q1=mix(src[x+1],flip*src[y+1],u)*s[1]
@@ -101,8 +74,7 @@ function matrices125(d,from=0,to=d.stride/8){
 function blockFrame(r,k=0){
  return [[r[k],r[k+4],r[k+8]],[r[k+1],r[k+5],r[k+9]],[r[k+2],r[k+6],r[k+10]],[r[k+3],r[k+7],r[k+11]]]
 }
-function transformArm(f,start,end){
- const buf=sharedArms.pose
+function transformArm(f,start,end,buf=sharedArms.pose){
  for(let i=start;i<end;i++){
   const k=12*i
   for(let j=0;j<4;j++){
@@ -141,10 +113,10 @@ function sleeveIK(k,blend=1,mode=0){
   for(let i=1;i<=4;i++)for(let r=0;r<3;r++)b[i*12+4*r+3]+=dir[r]*stretch
  }
 }
-function finishArms(g,f,blend,mode){
+function finishArms(g,f,blend,mode,ring=false,grip=0,hold=0,pump=null){
  if(f!==I)transformArm(f,1,51)
  sleeveIK(0,blend,mode);sleeveIK(25,blend,mode)
- g.hands.part(I,sharedArms)
+ g.hands.part(I,(useCombat()?combatPose:tacticalPose)(ring,grip,mode===3,hold,pump))
 }
 const barrels=[
  {tip:[.001,-.006,.447],eye:mpEye},
@@ -162,7 +134,132 @@ const x4Lift=wristTrack([
  [.825,.002,-.004,.004, -.002,-.012,-.009],
  [1,0,0,0,0,0,0]
 ])
-const butterflyLift=wristTrack([[0,26.535],[.23,26.696],[.56,26.887],[.72,26.973],[1,27.24]])
+// Keep the first reversal on the existing draw sound.
+const butterflyStop=.59
+// Uniform cubic B-spline. Split the four weights into adjacent pairs so
+// the regular rig sampler still handles quaternion signs and normalization.
+// Filter the rise, inspection rolls and the two ends of the return.
+function smoothButterfly(d,time,weight=1,firstBone=0){
+ const sample=time*25,i=Math.floor(sample),u=sample-i
+ const a=(1-u)**3/6,b=(4-6*u*u+3*u**3)/6,e=u**3/6
+ const right=1-a-b,final=weight*right
+ sampleRig(d,'scene',(i-1+b/(a+b))/25,weight*(a+b)/(1-final),firstBone)
+ sampleRig(d,'scene',(i+1+e/right)/25,final,firstBone)
+}
+// Play the same opening rolls as F, starting below the screen. Keep
+// both handles, the blade and every finger on the same 25 Hz source clock.
+// Seconds, scene time, vertical travel, lateral travel, depth offset.
+let butterflyRise
+function butterflyOpening(t){
+ butterflyRise??=wristTrack([
+  [-.10,9.44,-.54,.059,-.029],
+  [0,9.44,-.36,.047,-.025],
+  [.14,9.60,-.050,.022,-.018],
+  [.245,9.78,.073,.005,-.011],
+  [butterflyDraw*butterflyStop,9.989,.047,0,-.005],
+  [.53,10.295,-.030,0,-.030],
+  [.82,10.817,.026,0,-.007],
+  [1.075,11.276,-.006,0,-.020],
+  [1.19,11.48,0,0,0],
+  [1.52,11.9,0,0,0]
+ ])
+ return butterflyRise(t)
+}
+function drawButterfly(d,age,idle,join=0,clock=0){
+ const t=age*butterflySpeed
+ const [key,y,x,z]=butterflyOpening(t)
+ smoothButterfly(d,mix(key,9.44+clock*butterflyRate,join),1,26)
+ // The support hand keeps its own lift. Only translate the working
+ // hand and the prop, leaving the tracked pin and finger contacts intact.
+ for(let i=26*8;i<d.stride;i+=8){
+  d.tmp[i+4]+=x*(1-join);d.tmp[i+5]+=y*(1-join);d.tmp[i+6]+=z*(1-join)
+ }
+ // The take catches the opposite handle. Align the blade's flat with
+ // the ready grip during the turn, before the fingers close. Rotate all
+ // four orientations around a common axis and reconstruct the pins below.
+ if(t>.92){
+  const q=d.tmp,j=53*8
+  const half=1.31*phase(t,.92,1.12),s=sin(half),c=cos(half)
+  const a=2*(q[j]*q[j+1]-q[j+2]*q[j+3])*s
+  const b=(1-2*(q[j]**2+q[j+2]**2))*s
+  const h=2*(q[j+1]*q[j+2]+q[j]*q[j+3])*s
+  for(let i=j;i<d.stride;i+=8){
+   const x=q[i],y=q[i+1],z=q[i+2],w=q[i+3]
+   q[i]=c*x+a*w+b*z-h*y
+   q[i+1]=c*y+b*w+h*x-a*z
+   q[i+2]=c*z+h*w+a*y-b*x
+   q[i+3]=c*w-a*x-b*y-h*z
+  }
+ }
+ // Keep the latch on its local X hinge. The reverse catch swings it
+ // past 180 degrees relative to idle, which would flip a global blend.
+ if(key>11.16){
+  const q=d.tmp,k=54*8,l=55*8
+  const w=q[k]*q[l]+q[k+1]*q[l+1]+q[k+2]*q[l+2]+q[k+3]*q[l+3]
+  const x=q[k+3]*q[l]-q[k]*q[l+3]-q[k+1]*q[l+2]+q[k+2]*q[l+1]
+  const a=key>=11.28?-43.5*rad:mix(Math.atan(x/w),-43.5*rad,phase(key,11.16,11.28)),s=sin(a),c=cos(a)
+  q[l]=q[k]*c+q[k+3]*s;q[l+1]=q[k+1]*c+q[k+2]*s
+  q[l+2]=q[k+2]*c-q[k+1]*s;q[l+3]=q[k+3]*c-q[k]*s
+ }
+ if(t>1.13)sampleRig(d,'scene',idle,phase(t,1.13,1.52),26)
+ return phase(key,11.22,11.67)
+}
+// Crossing 180 degrees between two moving poses can reverse a quaternion
+// blend mid-turn. Start toward a fixed frame of the incoming action, then
+// follow its clock once the remaining angle is small.
+function bridgeButterfly(d,start,span,u,weight){
+ sampleRig(d,'scene',start+span*.60,weight)
+ if(u>.5)sampleRig(d,'scene',start+span*u,phase(u,.5,1))
+}
+// The return includes the throw, closed catch and two-hand latch. Skip
+// redundant back-and-forth rolls and the static hold, never the airborne
+// samples. The two takes meet below the bottom edge of the view.
+const butterflyFinal=wristTrack([
+ [4.78,17.936],[5,18.44],[5.22,18.84],[5.44,19.16],[5.82,19.60],
+ [6.18,20.24],[6.355,20.48],[6.61,20.80],[6.665,20.96],[6.875,21.70],
+ [7.02,22.02],[7.14,22.29],[7.205,22.42],[7.31,22.68],[7.5,23.00]
+])
+const butterflyReturn=wristTrack([[7.22,26.58],[7.31,26.714],[7.40,26.83],[7.505,26.96],[7.63,27.11],[7.79,27.24]])
+// Ease the wrist down before the reversal, then carry the upward
+// motion through the lock and decelerate into the existing idle pose.
+const butterflyDip=wristTrack([
+ [7.025,0],[7.13,.024],[7.21,.064],[7.295,.131],[7.34,.122],
+ [7.40,.087],[7.485,.046],[7.575,.016],[7.705,0]
+])
+function displayButterfly(d,t,weight){
+ if(t<=5){
+  const key=9.44+t*butterflyRate
+  const filter=phase(t,.21,.32)*(1-phase(t,4.84,5))
+  if(filter<1)sampleRig(d,'scene',key,weight)
+  if(filter)smoothButterfly(d,key,filter)
+  return
+ }
+ if(t>=7.345){
+  const key=butterflyReturn(t)[0]
+  // Resume the filter after the below-frame grip reversal.
+  if(t<7.37)sampleRig(d,'scene',key)
+  return smoothButterfly(d,key,weight*phase(t,7.345,7.37))
+ }
+ const clock=butterflyFinal(t)[0]
+ // Crossfade two pairs of matching frames instead of fast-forwarding
+ // the repeated rolls. The throw and catch retain the original finger arc.
+ if(t<5.29){
+  sampleRig(d,'scene',clock)
+  if(t>5.18)sampleRig(d,'scene',clock+1.30,phase(t,5.18,5.29))
+ }else if(t<5.91){
+  sampleRig(d,'scene',clock+1.30)
+  if(t>5.69)sampleRig(d,'scene',clock+1.78,phase(t,5.69,5.91))
+ }else{
+  const key=clock+1.78+.92*phase(t,6.995,7.17)
+  if(t<6.56)sampleRig(d,'scene',key)
+  if(t>6.49)smoothButterfly(d,key,phase(t,6.49,6.56))
+  // Lead only the four knife joints as the palm closes. The contact
+  // now lands on the strong transient 290 ms into the roll sound.
+  const lead=.051*phase(t,6.45,6.59)*(1-phase(t,6.61,6.69))
+  if(lead)sampleRig(d,'scene',key+lead,1-phase(t,6.635,6.69),53)
+  if(t>7.275)sampleRig(d,'scene',butterflyReturn(t)[0],phase(t,7.275,7.345))
+ }
+}
 // All three clips meet at the same grip. The shell is its own source
 // joint, hidden once it has entered the tube, and outside the feed cycle.
 function pumpLoad(d,p,remaining,weight=1){
@@ -190,17 +287,48 @@ const pumpZero=(()=>{
  zero[3]=sub([0,0,-.363],vec(zero,ring))
  return zero
 })()
+// Receiver-local directions. Keep the trigger finger separate from the stock.
+const pumpCurl=[
+ [27,-6,35],[20,1,9],[14,6,-9],
+ [49,-3,10],[22,17,-9],[2,16,-7],
+ [43,3,2],[14,19,-13],[0,16,-6],
+ [35,4,-9],[10,15,-12],[-2,14,-5]
+].map(v=>norm(v))
+function pumpFit(p){
+ const time=p.check||p.priorCheck||0
+ const wrap=phase(time,0,.18)*phase(inspectTime(4)-time,0,.18)*(p.check?1:phase(p.interrupt,0,.102))
+ if(!wrap&&!p.ads)return null
+ const body=blockFrame(loadout.sg.mesh.pose)
+ // Follow the support hand only while it has moved off the pump onto the receiver.
+ const support=wrap*phase(time,.28,.46)*phase(inspectTime(4)-time,.24,.4)
+ return {body,wrap:.68*wrap,right:vec(body,[.006*wrap,.004*wrap,0]),
+  left:vec(body,[.017*support-.004*p.ads,.005*support+.007*p.ads,-.006*p.ads])}
+}
+// Symmetric temporal filter on the complete pose, including the receiver.
+// Start and finish on the idle sample and retain the interrupted blend.
+function pumpWatch(d,t,weight=1){
+ const w=weight*phase(t,0,.09)*phase(inspectTime(4)-t,0,.12)
+ if(w<weight)sampleRig(d,'Shoot',0,(weight-w)/(1-w))
+ if(!w)return
+ const step=d.clips.Watch[2]/d.clips.Watch[1]*1.6
+ let prior=1-w
+ for(let j=-2;j<=2;j++){
+  const part=w*(j===0?6:abs(j)===1?4:1)/16
+  prior+=part
+  sampleRig(d,'Watch',t+j*step,part/prior)
+ }
+}
 function pumpPose(p,t){
  const d=loadout.sg,barrel=barrels[4]
  let visible=false
  if(p.equip)sampleRig(d,'Take',gear[4].draw-p.equip)
  else if(p.reload)visible=pumpLoad(d,p,p.reload)
- else if(p.check)sampleRig(d,'Watch',inspectTime(4)-p.check)
+ else if(p.check)pumpWatch(d,inspectTime(4)-p.check)
  else sampleRig(d,'Shoot',p.rigShot?d.clips.Shoot[2]*pumpProgress(gear[4].delay-p.rigShot):0)
  const fade=phase(p.interrupt,0,.102)
  if(fade){
   if(p.priorShell)visible=pumpLoad(d,p,p.priorShell,fade)
-  else if(p.priorCheck)sampleRig(d,'Watch',inspectTime(4)-p.priorCheck,fade)
+  else if(p.priorCheck)pumpWatch(d,inspectTime(4)-p.priorCheck,fade)
  }
  // No cross-fade through a parked shell behind the camera.
  if(!visible||!p.reload)d.tmp[55*8+7]=0
@@ -295,49 +423,80 @@ function seatButterfly(d,amount){
  const shift=add(add(mul(normal,depth),mul(width,across)),mul(axis,along))
  for(let j=53;j<57;j++)for(let i=0;i<3;i++)d.tmp[j*8+4+i]+=shift[i]*amount
 }
-function rigPose(p,t){
+function rigPose(p,t,lower=0){
+ if(p.slot===2&&p.karambit)return karambitPose(p,lower)
  if(p.slot===4)return pumpPose(p,t)
  const slot=p.slot,d=rigs125[slot],blade=slot===2
  const draw=slot===1?1-clamp(p.equip/gear[1].draw):1
  const angle=carryPhase(p)
  const caught=phase(1-p.equip/(blade?butterflyDraw:gear[slot].draw),slot===0?.54:.38,.985)
  const a=p.ads*phase(draw,.72,1),walk=(p.rigWalk||0)*caught,run=p.rigRun||0
- let f=I,show=0
+ let f=I,show=0,turnBlade=null,grip=0,close=0
  if(blade){
-  // The asset is a single 25 fps scene. Keep its flip, idle and display sections intact.
-  // No wall-clock branch at the catch. Start the idle exactly at the
-  // last draw sample, then loop inside the continuous take.
-  let relaxed=phase(1-p.equip/butterflyDraw,.15,.91)
-  if(p.equip)sampleRig(d,'scene',butterflyLift(1-p.equip/butterflyDraw)[0])
-  else {
-   const cycle=p.bfIdle%2.64
-   sampleRig(d,'scene',27.24+cycle)
+  const lift=1-p.equip/butterflyDraw
+  const rising=p.equip>0||p.bfIntro>0
+  const age=p.equip?butterflyDraw-p.equip:butterflyIntro-p.bfIntro
+  const cycle=(rising?max(0,age-butterflyDraw):p.bfIdle)%2.64,idle=27.24+cycle
+  let relaxed=phase(lift,.15,.91)
+  if(p.equip){
+   smoothButterfly(d,26.64+.60*lift)
+   if(lift>.65)sampleRig(d,'scene',27.24-p.equip,phase(lift,.65,1))
+  }else{
+   sampleRig(d,'scene',idle)
    if(cycle>2.38)sampleRig(d,'scene',27.24,phase(cycle,2.38,2.64))
   }
-  const t=clamp(1-p.slash/butterflySwing),u=mix(t,phase(t,0,1),.16)
-  let seat=phase(1-p.equip/butterflyDraw,.53,.93)
-  if(p.spin||p.slash&&p.cutFrom&&u<.22){
-   const elapsed=butterflyDisplay-(p.spin||p.cutFrom)
-   const inspecting=phase(elapsed,0,.21)*(1-phase(elapsed,7.60,butterflyDisplay))
-   const catchWeight=phase(elapsed,7.065,7.41)
-   if(catchWeight<1)sampleRig(d,'scene',butterflyTime(elapsed),inspecting)
-   if(catchWeight>0){
-    const catchTime=26.69+.55*clamp((elapsed-7.065)/.725)
-    sampleRig(d,'scene',catchTime,catchWeight*inspecting)
+  const swing=clamp(1-p.slash/butterflySwing),u=mix(swing,phase(swing,0,1),.16)
+  const joining=p.knifeJoin>=0&&(p.spin||p.slash&&p.cutFrom)&&age<max(.38,p.knifeJoin+.21)
+  let seat=rising&&!joining?drawButterfly(d,age,idle):1,vertical=0
+  let catchGrip=0
+  if(p.spin||p.slash&&p.cutFrom&&u<.18){
+   const elapsed=(butterflyDisplay-(p.spin||p.cutFrom))*butterflySpeed
+   const weight=p.spin?1:1-phase(u,0,.18)
+   const inspecting=(joining?phase(age-p.knifeJoin,0,.21):phase(elapsed,0,.21))*(1-phase(elapsed,7.60,7.79))
+   if(joining){
+    // Blend the support arm, but move the spinning hand and pins along
+    // one continuous source timeline instead of mixing opposite rotations.
+    smoothButterfly(d,9.44+elapsed*butterflyRate,inspecting)
+    seat=drawButterfly(d,age,idle,inspecting,elapsed)
+   }else if(rising&&elapsed<.21)
+    bridgeButterfly(d,9.44,.21*butterflyRate,elapsed/.21,inspecting)
+   else displayButterfly(d,elapsed,inspecting)
+   // Tip the spinning pair around the finger contact. The shared sleeve
+   // sits closer to the trajectory than the original GLB's bare arm.
+   const roll=weight*(accent(elapsed,5.57,5.68,5.79)+accent(elapsed,5.92,6.023,6.11))
+   if(roll){
+    const pivot=d.tmp.subarray(53*8+4,53*8+7)
+    const turn=frame(I,O,-.68*roll)
+    turn[3]=sub(pivot,vec(turn,pivot))
+    turnBlade=turn
    }
+   close=weight*phase(elapsed,6.90,7.023)*(1-phase(elapsed,7.114,7.19))
+   // Keep the glove wrapped until the hand actually opens. The handles
+   // turn freely across the open palm before the reverse grip closes.
+   const reverse=phase(elapsed,3.39,3.45)*(1-phase(elapsed,3.59,3.68))+
+                 phase(elapsed,3.755,3.835)*(1-phase(elapsed,4.09,4.18))
+   catchGrip=weight*(reverse+phase(elapsed,6.565,6.68)*(1-phase(elapsed,7.26,7.31)))
+   // Follow the low rotations just enough to keep the knuckles visible.
+   vertical=weight*(.047*phase(elapsed,5.3,5.65)*(1-phase(elapsed,6.14,6.34))
+      +.026*accent(elapsed,6.75,7.02,7.22)-(elapsed>7.025?butterflyDip(elapsed)[0]:0))
    relaxed*=1-inspecting
    // Only tighten the grip when the two handles are together.
-   seat=1-inspecting+inspecting*max(
+   seat=seat*(1-inspecting)+inspecting*max(
     phase(elapsed,.99,1.24)*(1-phase(elapsed,3.45,3.7)),
     phase(elapsed,3.9,4.09)*(1-phase(elapsed,4.79,5.02)),
-    phase(elapsed,7.32,7.62))
+    phase(elapsed,7.35,7.535))
   }
   if(p.slash){
    const cutting=phase(u,0,.18)*(1-phase(u,.78,1))
-   sampleRig(d,'scene',31.88+.88*u,cutting)
+   if(rising&&u<.18)bridgeButterfly(d,31.88,.18*.88,u/.18,cutting)
+   else sampleRig(d,'scene',31.88+.88*u,cutting)
    relaxed*=1-cutting
+   if(rising)seat=mix(seat,1,cutting)
   }
+  if(lower&&!p.spin&&!p.slash&&!rising)
+   sampleRig(d,'scene',33.0+.36*lower,phase(lower,0,.4))
   if(seat>0)seatButterfly(d,seat)
+  grip=mix(seat,1,catchGrip)
   // Offset the left chain together before solving the sleeve. The idle wrist
   // is 0.27 m off axis. Preserve the authored contacts in active clips.
   const inward=.054*relaxed
@@ -345,8 +504,13 @@ function rigPose(p,t){
   const sprint=phase(run,0,1)*caught,arc=sin(angle-.29)
   const stride=walk*sin(angle)
   f=frame(I,[.007*stride+p.swayX+.006*sprint*arc,
-   .0034*walk*cos(2*angle-.51)+p.swayY-.021*sprint,-.028+sprint*(.032+.009*arc)],
+   .0034*walk*cos(2*angle-.51)+p.swayY-.021*sprint+vertical,-.028+sprint*(.032+.009*arc)],
    -.079*sprint,.033*sprint*arc,sprint*(.112+.032*sin(angle-.58)))
+  if(lower&&(p.spin||p.slash||rising)){
+   // An interrupted action leaves from its actual pose, not an idle fist.
+   f[3][1]-=.74*lower*lower
+   f[3][0]+=.09*lower*lower
+  }
  }else{
   sampleRig(d,'idle',t%d.clips.idle[2])
   const sprint=phase(run,0,1)*caught
@@ -415,18 +579,144 @@ function rigPose(p,t){
    m[b+3]=m[a+3]+(m[a+1]-m[b+1])*y+(m[a+2]-m[b+2])*z
   }
  }
+ if(turnBlade)transformArm(turnBlade,0,4,d.mesh.pose)
  pin(0,1,-.00810,-.00814)
  pin(0,3,-.00812,.00822)
  pin(1,2,-.16044,-.00794)
- return {f}
+ if(grip)(useCombat()?seatCombatPair:seatTacticalPair)(d.mesh,grip,close)
+ return {f,grip}
 }
-function importedView(g,p,t){
- const {f,tip,dir}=rigPose(p,t)
- finishArms(g,f,p.slot===4?1:p.slot===1?.76:.57,p.slot===4?4:0)
+function importedView(g,p,t,lower=0){
+ const {f,tip,dir,mesh,grip}=rigPose(p,t,lower)
+ // Stabilize only the closed portions of the butterfly take. Release
+ // the thumb before the toss and taper the correction on a cut.
+ let hold=0
+ if(p.slot===2&&!p.karambit&&(p.spin||p.slash&&p.cutFrom)){
+  const age=(butterflyDisplay-(p.spin||p.cutFrom))*butterflySpeed
+  hold=phase(age,.90,1.22)*(1-phase(age,3.89,4.23))+
+       phase(age,6.45,6.70)*(1-phase(age,7.4,7.65))
+  if(!p.spin)hold*=1-phase(1-p.slash/butterflySwing,0,.18)
+ }
+ finishArms(g,f,p.slot===4?1:p.slot===1?.76:.57,p.slot===4?4:0,p.slot===2&&p.karambit,grip,hold,p.slot===4?pumpFit(p):null)
  g.hands.optic=p.slot===0?phase(p.ads,0,1):0
- g.hands.part(f,rigs125[p.slot].mesh)
+ g.hands.part(f,mesh||rigs125[p.slot].mesh)
  if(tip&&p.flash>0){
   const size=p.slot===4?1.65:1
   g.rod(I,tip,add(tip,mul(dir,.115*size)),.032*size,0xffda85,7,.002,3)
  }
 }
+
+// The ring is the mesh origin. The hand and the moving ring share a
+// 60 Hz clock. The rest clip has a lower sample rate for its slow drift.
+function karambitRig(){
+ const d=karambitData
+ if(!d.mesh){
+  d.mesh=unpackModel(d,24)
+  // Keep the ring and grip fixed. Extend the curved blade past the palm,
+  // including the inverse transpose for normals on the tapered transition.
+  for(let k=0;k<d.mesh.length;k+=10){
+   const v=d.mesh,x=-v[k],u=clamp((x-.080)/.05)
+   if(!u)continue
+   const offset=.172485*(x>.130?x-.105:.05*u*u*u*(1-.5*u))
+   const scale=1+.026*u*u*(3-2*u)
+   const nx=(v[k+3]+(v[k+1]*v[k+4]+v[k+2]*v[k+5])*.156*u*(1-u)/(.05*scale))/(1+.172485*u*u*(3-2*u))
+   v[k]-=offset;v[k+1]*=scale;v[k+2]*=scale
+   v.set(norm([nx,v[k+4]/scale,v[k+5]/scale]),k+3)
+  }
+  d.mesh.skin=new Float32Array(d.mesh.length/10*8)
+  for(let j=4;j<d.mesh.skin.length;j+=8)d.mesh.skin[j]=1
+  d.mesh.pose=new Float32Array(12)
+  d.samples=new Int16Array(decodeAsset(d.q))
+  d.stride=54*8
+  d.tmp=new Float32Array(d.stride)
+  d.v=d.i=d.q=null
+ }
+ return d
+}
+function karambitPose(p,lower){
+ const d=karambitRig(),age=p.bfIdle,angle=carryPhase(p)
+ const run=phase(p.rigRun||0,0,1),walk=p.rigWalk||0
+ const slash=p.slash?1-p.slash/butterflySwing:1
+ const from=p.spin||(p.slash&&p.cutFrom)
+ const inspecting=from?karambitInspect-from:0
+ const idle=age%d.clips.idle[2]
+ const recover=phase(p.kRecover||0,0,karambitRecovery)
+ // Route the long return arc through a consistent reference frame.
+ // This keeps the glove's shortest quaternion arc stable as idle loops.
+ const settle=max(recover,p.slash&&p.kPrev>=0?p.kCarry:0)
+ sampleRig(d,'idle',idle)
+ if(settle)sampleRig(d,'idle',0,phase(settle,0,.055))
+ if(p.kDraw>0){
+  const t=1-p.kDraw
+  // Let the support hand follow through instead of freezing at frame 53.
+  sampleRig(d,'draw',t,1-phase(t,.61,1))
+ }
+ if(p.kRecover>0&&!p.slash){
+  const tail='swing_'+p.kStroke
+  sampleRig(d,tail,d.clips[tail][2],phase(p.kRecover,0,karambitRecovery))
+ }
+ if(from&&(!p.slash||slash<.18)){
+  // Crossfade the moving wrist directly into the opening of the spin.
+  // Frames 45–185 are a long display hold, not part of the turn.
+  const key=karInspectPath(inspecting)[0]
+  const weight=phase(inspecting,0,.085)*phase(from,0,.16)
+  const sample=key-(key>=277?48:key>=253?24:0)
+  if(p.knifeJoin>=0&&inspecting<.085){
+   // Approach a fixed wrist orientation first, then follow the live turn.
+   // This keeps the ring on one rotation arc even during the rapid draw.
+   const u=clamp((inspecting+karLead)/(.085+karLead))
+   sampleRig(d,'inspect',.11,phase(u,0,1))
+   sampleRig(d,'inspect',.085*2.12*u,phase(u,.59,1))
+  }else if(inspecting<.33){
+   sampleRig(d,'inspect',inspecting*2.12,weight)
+   sampleRig(d,'inspect',sample/60,phase(inspecting,.09,.255),26)
+  }else{
+   sampleRig(d,'inspect',sample/60,weight)
+   if(key<277&&sample>244)
+    sampleRig(d,'inspect',(sample-24)/60,phase(sample,244,253))
+  }
+ }
+ if(p.slash){
+  // Start the next cut on the side where the previous one ended.
+  // Match each edge crossing to the existing hit tick.
+  const key='swing_'+p.kStroke
+  const u=karambitPaths[p.kStroke](slash)[0]
+  if(p.kPrev>=0&&slash<(p.kStroke===1 ? .225 : .18)){
+   const previous='swing_'+p.kPrev
+   sampleRig(d,previous,d.clips[previous][2],p.kCarry)
+  }
+  const length=d.clips[key][2]
+  if(p.kStroke===1&&p.kPrev>=0){
+   // Ease from the ending wrist on the left into the returning sweep.
+   if(slash<.225)sampleRig(d,key,.085*length,phase(slash,0,.19))
+   sampleRig(d,key,u*length,phase(slash,.095,.225))
+  }else{
+   if(slash<.18)sampleRig(d,key,.095*length,phase(slash,p.kPrev>=0?0:.03,.18))
+   if(slash>.085)sampleRig(d,key,u*length,phase(slash,.085,.18))
+  }
+ }
+ if(lower&&!p.slash&&!p.spin&&!p.kDraw&&!p.kRecover)
+  sampleRig(d,'holster',lower*d.clips.holster[2],phase(lower,0,.45))
+ matrices125(d)
+ // Lower both hands and the ring together, without changing the grip.
+ // Smoothed movement strength and foot travel come from the existing gait.
+ const lift=p.knifeJoin>=0&&from?1-phase(inspecting,-karLead,.085):1
+ const carry=run*(1-phase(p.kDraw||0,0,.20)*lift)
+ const sway=sin(angle-.22),step=cos(2*angle-.48)
+ const f=frame(I,[
+  p.swayX+.024+.006*walk*sin(angle)+carry*(.003*sway-.005),
+  p.swayY-.036+.004*walk*cos(2*angle)+carry*(.0015*step-.024),
+  -.044+carry*(.009+.002*sin(2*angle-.75))
+ ])
+ if(lower)f[3][1]-=.55*lower*lower
+ return {f,mesh:d.mesh}
+}
+const karInspectPath=wristTrack([
+ [0,182],[.12,194],[.255,209],[.33,215],[.49,227],
+ [.82,251],[1.15,275],[1.48,299],[1.74,316],[1.96,333],[2.06,338]
+])
+const karambitPaths=[.407,.287,.327,.335].map((contact,i)=>i===1?wristTrack([
+ [0,0],[.13,.092],[.128/.436,contact],[.52,.44],[.78,.564],[1,.667]
+]):wristTrack([
+ [0,0],[.14,.13],[.128/.436,contact],[.54,.60],[.82,.88],[1,1]
+]))

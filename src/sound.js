@@ -31,7 +31,7 @@ class AudioBus{
  }
  location(){
   if(!this.scene)return
-  const inArena=state==='play'||(state==='end'&&game.death)
+  const inArena=state==='play'||(state==='end'&&(game.death||game.outro))
   const room=document.hidden?null:state==='home'?'atmosphere':inArena?arenas[game.map].room:null
   this.scene.room(room)
   if(state!=='play'){this.scene.stopBlade();this.scene.stopMechanical();this.scene.stopAim()}

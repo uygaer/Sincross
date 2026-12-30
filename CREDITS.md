@@ -25,9 +25,10 @@ Licenses: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Fab Stan
 
 ## Hands & Gloves
 
-| Asset | Creator / Original Rights Holder | License |
+| Asset | Creator / Credits | License / Permission |
 |---|---|---|
-| [Hand With Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) | [JUST (@teenjust500)](https://sketchfab.com/teenjust500) | CC BY 4.0 |
+| [Tactical Gloves](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) | [JUST (@teenjust500)](https://sketchfab.com/teenjust500) | CC BY 4.0 |
+| [Combat Gloves](https://chriscya.gumroad.com/l/delta-force-fp-multirig) | chris. (mesh & rig) / Textures by me / Design inspiration: Team Jade (Delta Force) | — |
 
 Viewmodels were adapted to suit the game's design and movement mechanics.
 
@@ -55,12 +56,15 @@ The stereo environmental takes `shore.wav`, `yard.wav` and `hill.wav` were gener
 ## Technical Notes
 
 Some Weapon models, textures, rigs and animations were adapted to suit the game's mechanics and visual design.
-Rebuild the optional asset cache with Python, NumPy, SciPy and Pillow using `python art/122/bake.py` in the full development tree. The public source snapshot excludes the asset cache and original assets.
+Rebuild the optional asset cache with Python, NumPy, SciPy and Pillow using `python art/122/bake.py`. The normal build uses the included cache and needs none of those third-party dependencies.
 
 ## Removed Assets
 
 | Asset | Creator | License |
 |---|---|---|
 | [Karambit Fade](https://sketchfab.com/3d-models/karambit-fade-b4ead4fae7e940489f62db71aac62c9e) | [Niilo Poutanen](https://sketchfab.com/niilo.poutanen) | [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/) |
+| [v-old (V1 viewmodel)](https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb) | JUST | CC BY 4.0 |
 
 The Karambit Fade variants were removed in v1.2.2.
+
+The v-old viewmodel was removed in v1.3.

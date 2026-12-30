@@ -9,7 +9,7 @@ const commands=[
 ]
 const factoryKeys={
  ...Object.fromEntries(commands.map(([id])=>[id,id])),
- KeyQ:'KeyC',KeyC:'KeyV',KeyV:'KeyQ'
+ KeyV:'KeyO'
 }
 // Apply saved bindings as swaps so even a partial older profile retains
 // unique physical keys when the factory layout changes.
@@ -98,7 +98,7 @@ function assignKey(code){
 function wireControls(){
  $('wheelJump').onchange=$('wheelWeapon').onchange=refreshWheel
  for(const [section,button] of Object.entries(settingsTabs))$(button).onclick=()=>switchPanel(section)
- for(const id of ['reticle','sightScale','dynamic'])$(id).oninput=previewSight
+ wireSight()
  const physical=(code,down,e)=>{
   if(panel&&capture&&down){
    e.preventDefault()

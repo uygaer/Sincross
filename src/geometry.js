@@ -8,10 +8,15 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const norm=a=>mul(a,1/(hypot(...a)||1))
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],O=[0,0,0],I=[X,Y,Z,O]
-function vec(f,[x,y,z]){
- return [0,1,2].map(i=>f[0][i]*x+f[1][i]*y+f[2][i]*z)
+function vec(f,p){
+ const a=f[0],b=f[1],c=f[2],x=p[0],y=p[1],z=p[2]
+ return [a[0]*x+b[0]*y+c[0]*z,a[1]*x+b[1]*y+c[1]*z,a[2]*x+b[2]*y+c[2]*z]
 }
-const pos=(f,p)=>add(f[3],vec(f,p))
+function pos(f,p){
+ const v=vec(f,p),o=f[3]
+ v[0]+=o[0];v[1]+=o[1];v[2]+=o[2]
+ return v
+}
 function frame(f,t,y=0,p=0,r=0){
  const a=[cos(y),0,-sin(y)],b=[sin(y)*sin(p),cos(p),cos(y)*sin(p)]
  const right=add(mul(a,cos(r)),mul(b,sin(r)))
@@ -106,7 +111,7 @@ class InstanceSet{
    group={count:0,frames:new Float32Array(maxBots*8*12)}
    this.parts.set(mesh,group)
   }
-  group.indexCount=undefined
+  group.indexCount=undefined;group.indexOffset=0
   const out=group.frames
   let offset=group.count++*12
   for(let i=0;i<4;i++){

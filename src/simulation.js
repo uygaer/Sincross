@@ -11,21 +11,21 @@ const sgStart=15/24/1.6,sgLoop=17/24/1.7,sgSeat=8/24/1.7,sgEnd=17/24/1.6
 const sgDuration=n=>sgStart+n*sgLoop+sgEnd
 const shellAt=i=>sgStart+i*sgLoop+sgSeat
 const pelletPower=(d,critical)=>Math.round((critical?gear[4].headDamage:gear[4].damage)*mix(1,.23,phase(d,7,28)))
+const karambitCues=[.325,.655,.985,1.315]
+const karambitInspect=2.06,karambitRecovery=.21,karLead=.095
 const butterflySwing=.436,butterflyContact=.128
-const butterflyDraw=.62,butterflyRate=1.8,butterflyDisplay=7.79
-// The last spin is faster in the source. Ease to its native frame rate
-// before the turns, then play the authored open catch into the idle grip.
-function butterflyTime(t){
- const u=clamp(t-4.8,0,.6)
- return 9.44+min(t,4.8)*butterflyRate+u*(butterflyRate-2*u/3)+max(0,t-5.4)
-}
+// Playback speed is separate from attack readiness and damage timings.
+const butterflySpeed=1.05,butterflyDraw=.62,butterflyRate=1.8
+const butterflyIntro=1.52/butterflySpeed,butterflyDisplay=7.79/butterflySpeed
+// The outgoing wrist moves during the next draw.
+const butterflyLower=.108,butterflyHandoff=.22
 // Seconds on the same display clock, including the small attack lead-ins.
 // Keep the quiet holds between the two groups of flips.
 const butterflyContacts=[
  [.11,'bfOpen'],[.565,'bfRoll'],[1.56,'bfTap'],[2.49,'bfReverse'],
  [3.62,'bfTurn'],[4.13,'bfTap'],[4.99,'bfSpin'],[5.78,'bfClasp'],
  [6.32,'bfRoll'],[6.97,'bfReverse'],[7.405,'bfLock']
-]
+].map(([at,cue])=>[at/butterflySpeed,cue])
 const gear=[
  {name:'MP7A1',selectable:true,max:capacity,load:reloadDuration,empty:155/60/mpReloadRate,draw:50/60,delay:.093,damage:36,headDamage:100},
  {name:'GX-9',singleOnly:true,max:12,load:92/60,empty:107/60,draw:.55,delay:.172,damage:56,headDamage:88},
@@ -48,7 +48,7 @@ const inspectTime=slot=>slot===3?6.6:slot===4?2.5:slot===2?butterflyDisplay:2.8
 const roundChoices=[60,90,120]
 const validDuration=time=>roundChoices.includes(time)?time:roundTime
 const survivalHeal=10,waveHeal=20
-const defaults={sandGlove:true,arena:0,stationary:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:false,motionBlur:false,blurAmount:35,scale:100,difficulty:2,reticle:7,fps:true}
+const defaults={combatGloves:true,combatAccent:1,karambit:false,arena:0,stationary:false,duration:roundTime,bots:2,dynamic:false,sightScale:65,sightWidth:2,sightGap:0,sightColor:"#ff614e",sightAlpha:255,sightDot:false,sightOutline:true,wheelJump:1,wheelWeapon:0,unlimited:false,togglePeek:false,sens:1.2,zoom:.8,fov:100,volume:100,effects:100,ambience:10,autoFull:true,motionBlur:true,blurAmount:40,scale:100,difficulty:2,reticle:7,fps:true}
 const chase=(a,b,rate,dt)=>mix(a,b,1-exp(-rate*dt))
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function inside(a,wall,r){
@@ -152,16 +152,49 @@ function botHead(b){
  const pose=botTorso(frame(I,[b.x,0,b.z],b.yaw),b.step,b.pace,b.hit||0,false,b)
  return pos(pose,[0,1.706,.041])
 }
+// Closest entry into a segment swept by a sphere. Direction need not be unit length.
+function limbEntry(o,d,a,b,r){
+ const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2]
+ const x=o[0]-a[0],y=o[1]-a[1],z=o[2]-a[2]
+ const len=ax*ax+ay*ay+az*az,dd=dot(d,d),ad=ax*d[0]+ay*d[1]+az*d[2]
+ const ao=ax*x+ay*y+az*z,od=x*d[0]+y*d[1]+z*d[2],oo=x*x+y*y+z*z-r*r
+ const A=len*dd-ad*ad,B=len*od-ao*ad,C=len*oo-ao*ao,H=B*B-A*C
+ if(ao>=0&&ao<=len&&C<=0)return 0
+ if(A>1e-12&&H>=0){
+  const t=(-B-sqrt(H))/A,h=ao+t*ad
+  if(t>=0&&h>=0&&h<=len)return t
+ }
+ const far=oo+len-2*ao
+ if(oo<=0||far<=0)return 0
+ const h0=od*od-dd*oo,h1=(od-ad)*(od-ad)-dd*far
+ return min(h0>=0&&od<0?(-od-sqrt(h0))/dd:Infinity,
+            h1>=0&&od<ad?(ad-od-sqrt(h1))/dd:Infinity)
+}
+function legEntry(o,d,b,f,body){
+ const side=b.strideX||0,forward=b.strideZ||0
+ let result=Infinity
+ for(let s=-1;s<=1;s+=2){
+  const {hip,knee,foot,lift}=legPose(body,b.step,b.pace,side,forward,s)
+  const k=pos(f,knee),ankle=pos(f,foot)
+  const boot=frame(f,sub(foot,[0,.112,0]),s*.16+.14*side*b.pace,-lift*.32)
+  result=min(result,limbEntry(o,d,hip,k,.101),limbEntry(o,d,k,ankle,.084),
+   limbEntry(o,d,pos(boot,[0,.075,-.013]),pos(boot,[0,.075,.116]),.076))
+ }
+ return result
+}
 function trace(o,d,bots){
  const surface=surfaceHit(o,d)
  let distance=surface?.t??70,target=null,critical=false
  for(const b of bots){
   if(b.wait>0)continue
   const bob=abs(sin(b.step))*.036*b.pace
-  const center=botHead(b)
+  if(rayBox(o,d,b.x,.97,b.z,.68,1.03,.68)>=distance)continue
+  const f=frame(I,[b.x,0,b.z],b.yaw),body=botTorso(f,b.step,b.pace,b.hit||0,false,b)
+  const center=pos(body,[0,1.706,.041])
   const head=rayOval(o,d,...center)
   const torso=rayBox(o,d,b.x,1.16+bob,b.z,.286,.353,.202)
-  const legs=rayBox(o,d,b.x,.436,b.z,.24,.437,.175)
+  const legs=rayBox(o,d,b.x,.50,b.z,.68,.54,.68)<min(head,torso,distance)
+   ?legEntry(o,d,b,f,body):Infinity
   const t=min(head,torso,legs)
   if(t<distance){distance=t;target=b;critical=head===t}
  }
@@ -169,7 +202,7 @@ function trace(o,d,bots){
 }
 function player(){
  return {x:0,y:0,z:11,yaw:0,pitch:-.023,vx:0,vy:0,vz:0,hp:100,ammo:capacity,
-  contact:0,swingMoving:false,runRecovery:0,rigShot:0,settle:0,interrupt:0,priorCheck:0,priorShell:0,pumpQueued:false,lastShot:false,rigWalk:0,rigRun:0,shellCount:1,shellIndex:0,shellDuration:gear[4].load,burstIndex:0,kickSide:0,recoilSide:0,landing:0,braked:0,hops:0,check:0,slot:0,stored:gear.map(g=>g.max),semi:false,semiModes:[false,true,false,false,false],selector:0,stow:0,nextSlot:-1,bfIdle:0,uzoAim:0,uzoOut:0,uzoCycle:0,uzoRun:0,uzoWalk:0,equip:0,slash:0,cutFrom:0,spin:0,peek:0,peekSpeed:0,mantle:null,launchSpeed:0,launchY:0,brushX:0,brushZ:0,climbOffset:0,latched:0,buffer:0,
+  knifeJoin:-1,contact:0,swingMoving:false,runRecovery:0,rigShot:0,settle:0,interrupt:0,priorCheck:0,priorShell:0,pumpQueued:false,lastShot:false,rigWalk:0,rigRun:0,shellCount:1,shellIndex:0,shellDuration:gear[4].load,burstIndex:0,kickSide:0,recoilSide:0,landing:0,braked:0,hops:0,check:0,slot:0,stored:gear.map(g=>g.max),semi:false,semiModes:[false,true,false,false,false],selector:0,stow:0,nextSlot:-1,karambit:false,kDraw:0,kStroke:0,kAlt:false,kRecover:0,kPrev:-1,kCarry:0,bfExit:null,bfIdle:0,bfIntro:0,uzoAim:0,uzoOut:0,uzoCycle:0,uzoRun:0,uzoWalk:0,equip:0,slash:0,cutFrom:0,spin:0,peek:0,peekSpeed:0,mantle:null,launchSpeed:0,launchY:0,brushX:0,brushZ:0,climbOffset:0,latched:0,buffer:0,
   stride:0,pace:0,crouch:0,slide:0,slideCD:0,jump:0,ground:true,coyote:.08,
   ads:0,aimCue:false,kick:0,recoil:0,lean:0,flash:0,land:0,impact:0,instability:0,heat:0,swayX:0,swayY:0,reload:0,fireCD:0,
   hurt:0,attacker:0,down:0,guard:0,regen:0,boost:0}
@@ -330,7 +363,8 @@ function grab(p,m){
  const eye=eyePos(p)
  Object.assign(m,{t:0,duration:.535+.18*m.rise,x:p.x,z:p.z,y:p.y,
   eye:eye[1],pitch:p.pitch,speed:min(4.2,max(0,p.vx*m.nx+p.vz*m.nz))})
- p.mantle=m
+ p.knifeJoin=-1
+ p.mantle=m;p.bfIntro=p.kDraw=p.kRecover=0
  p.pumpQueued=false;p.contact=p.runRecovery=p.bfIdle=p.rigShot=p.settle=p.interrupt=p.jump=p.coyote=p.slide=p.latched=p.check=p.spin=p.slash=p.reload=p.buffer=0
  p.vx=p.vy=p.vz=0;p.ground=false
 }
@@ -465,7 +499,7 @@ function movement(p,keys,aim,dt,heading=p.yaw){
 }
 function bot(x,z,id){
  return {x,z,y:0,id,nextSight:0,pending:false,firstSweep:false,sweeping:false,destination:null,path:[],nextPoint:null,expire:0,nextThink:0,planAt:.13+id*.071,stage:'seek',sees:false,
-  ready:0,mark:null,collapse:0,lastSeen:null,pocket:null,tilt:0,firePose:0,strideX:0,strideZ:0,fade:0,hp:100,yaw:0,step:id*2.12,pace:0,hit:0,wait:0,dir:id%2?-1:1,
+  ready:0,mark:null,collapse:0,lastSeen:null,pocket:null,tilt:0,firePose:0,strideX:0,strideZ:0,fade:0,hp:100,yaw:0,turnSpeed:0,step:id*2.12,pace:0,hit:0,wait:0,dir:id%2?-1:1,
   change:.4+id*.11,cool:.88+id*.38,wind:0,vx:0,vz:0}
 }
 // Connected floor used by independent tactical routes.
@@ -538,10 +572,11 @@ class Match{
   this.duration=validDuration(this.options.duration)
   this.level=botLevel(this.options.difficulty);this.mode=mode
   this.skill=profileFor(this.level,mode,1)
-  this.time=0;this.finished=false;this.death=null;this.report=this.noise=null;this.fireAt=this.volley=0
+  this.time=0;this.finished=false;this.outro=null;this.death=null;this.report=this.noise=null;this.fireAt=this.volley=0
   this.usedUnlimited=!!this.unlimited
   this.stats={score:0,bonus:0,kills:0,heads:0,shots:0,hits:0,deaths:0,chain:0,peak:0,centers:0,moving:0,movingHits:0,top:0,hops:0,jumps:0,vaults:0}
   this.p=player()
+  this.p.karambit=!!this.options.karambit
   this.aimRandom=rng(Math.floor(this.random()*4294967296))
   this.bots=[];this.changedCount=false
   this.trainingRandom=rng(mode==='reflex'?Math.floor(this.random()*4294967296):404+arenaId)
@@ -614,16 +649,40 @@ class Match{
    if(p.slot===0){p.rigShot=0;p.settle=25/30}
    p.selector=p.slot===3?11/30:.135;this.emit('safety')
   }
-  if(code==='KeyF'&&!p.stow&&!p.selector)this.inspect()
+  if(code==='KeyF'&&!p.stow&&!p.selector)this.inspect(true)
   if(weaponKey)this.select(+code[5]-1)
  }
- inspect(){
+ setKnife(value){
+  const p=this.p
+  if(!p||p.karambit===value)return
+  p.karambit=value
+  if(p.slot!==2)return
+  // Changing cosmetics in pause must not grant an early strike or
+  // cancel an existing damage event. Resume with a fresh visual pose.
+  p.knifeJoin=-1
+  p.spin=p.cutFrom=p.bfIdle=p.bfIntro=p.kDraw=p.kRecover=p.kStroke=0
+  p.kPrev=-1
+  if(p.equip){
+   if(value)p.kDraw=1-butterflyDraw+p.equip
+   else p.bfIntro=butterflyIntro-butterflyDraw+p.equip
+  }
+ }
+ inspect(fromKey=false){
   const p=this.p
   if(this.finished||p.down)return
   if(p.slot!==2&&!p.equip&&!p.reload&&!p.check&&!p.fireCD&&!this.aim&&!this.fire){
    p.check=inspectTime(p.slot)
   }
-  if(p.slot===2&&!p.equip&&!p.slash&&!p.spin){p.spin=butterflyDisplay}
+  if(p.slot!==2||p.slash||p.spin)return
+  if(p.equip&&(!fromKey||this.fire||this.aim||p.mantle))return
+  // Continue the butterfly roll on the shared clip clock. The karambit
+  // gets a short pre-roll before its first turn. Neither changes attack timing.
+  p.knifeJoin=p.equip?butterflyDraw-p.equip:-1
+  if(p.karambit)p.spin=karambitInspect+(p.equip?karLead:0)
+  else{
+   const frame=p.equip?butterflyOpening(p.knifeJoin*butterflySpeed)[0]:9.44
+   p.spin=butterflyDisplay-(frame-9.44)/(butterflyRate*butterflySpeed)
+  }
  }
  cycleWeapon(step){
   const p=this.p
@@ -643,11 +702,21 @@ class Match{
   if(p.stow){p.nextSlot=slot;return}
   p.nextSlot=-1
   if(p.slot===slot){if(slot===2&&!this.countdown)this.inspect();return}
+  // Save only the outgoing view. Timers, hit cancellation, gun audio and
+  // weapon selection all switch on the original simulation tick.
+  p.bfExit=p.slot===2&&!p.mantle?{
+   slot:2,ads:0,karambit:p.karambit,kDraw:p.kDraw,kStroke:p.kStroke,kPrev:p.kPrev,kCarry:p.kCarry,kRecover:p.kRecover,bfIdle:p.bfIdle,bfIntro:p.bfIntro,spin:p.spin,knifeJoin:p.knifeJoin,slash:p.slash,cutFrom:p.cutFrom,equip:p.equip,
+   swayX:p.swayX,swayY:p.swayY,rigRun:p.rigRun,rigWalk:p.rigWalk,carryAngle:carryPhase(p)
+  }:null
+  p.knifeJoin=-1
   p.stored[p.slot]=p.ammo
   p.pumpQueued=false;p.slot=slot;p.ammo=p.stored[slot];p.semi=gear[slot].selectable?p.semiModes[slot]:!!gear[slot].singleOnly
   p.check=p.burstIndex=p.recoilSide=p.kickSide=p.heat=p.reload=p.kick=p.recoil=p.flash=p.spin=p.slash=p.buffer=0
   p.bfIdle=p.selector=p.uzoAim=p.uzoRun=p.uzoWalk=p.uzoCycle=0;p.uzoOut=0
   p.aimCue=false
+  p.bfIntro=slot===2&&!p.karambit?butterflyIntro:0
+  p.kDraw=slot===2&&p.karambit?1:0
+  p.kPrev=-1;p.kAlt=false;p.kRecover=p.kStroke=0
   p.equip=drawTime(slot)
   p.settle=p.interrupt=p.rigShot=p.rigWalk=p.rigRun=0;p.lastShot=false
   p.contact=p.runRecovery=p.fireCD=0;this.tap=false
@@ -655,7 +724,7 @@ class Match{
  }
  look(dx,dy){
   const p=this.p
-  if(p.down)return
+  if(p.down||this.finished)return
   const gain=.022*rad*this.options.sens*mix(1,this.options.zoom,p.ads)
   this.frameTurn-=dx*gain;p.yaw-=dx*gain;p.pitch=clamp(p.pitch-dy*gain,-1.49,1.49)
   p.swayX=clamp(p.swayX-dx*.000064,-.018,.018)
@@ -695,6 +764,13 @@ class Match{
    if(moving)s.moving++
    s.shots++;p.fireCD=item.delay;p.buffer=0
    if(blade){
+    if(p.karambit){
+     p.kPrev=p.kRecover>0&&!p.spin?p.kStroke:-1
+     p.kCarry=phase(p.kRecover,0,karambitRecovery)
+     p.kStroke=p.kPrev<0?0:p.kPrev===0?1:p.kPrev===1?(p.kAlt?3:2):1
+     if(p.kPrev===1)p.kAlt=!p.kAlt
+     p.kRecover=0
+    }
     p.cutFrom=p.spin;p.spin=0
     p.slash=p.fireCD=butterflySwing
     this.emit('swipe')
@@ -734,9 +810,14 @@ class Match{
    this.emit(p.slot===4?'showgun':sidearm?'pistol':p.slot===3?'uzo':'shot')
    this.fx.push({playerSlot:p.slot,end,c:0xffdf96,life:.033})
   }
-  if(this.practice&&targetShot(this,o,dir,distance)){
+  const flag=!blade&&flagEntry(o,dir,distance,this.time)
+  if(this.practice&&targetShot(this,o,dir,flag?flag.t:distance,!!flag)){
    if(moving)s.movingHits++
    return
+  }
+  if(flag&&!this.finished){
+   this.fx[this.fx.length-1].end=add(o,mul(dir,flag.t))
+   this.flagPenalty();return
   }
   if(p.slot===4&&!this.practice){
    // One trigger pull is one accuracy event. Resolve all nine rays against
@@ -746,6 +827,9 @@ class Match{
     const angle=phase0+i*2.39996323,r=i?radius*sqrt((i-.6+.6*this.aimRandom())/8):0
     const ray=norm(add(dir,vec(cam,[cos(angle)*r,sin(angle)*r,0])))
     const h=i?trace(o,ray,this.bots):{target:b,critical,distance,end,surface}
+    if(i&&flagEntry(o,ray,h.distance,this.time)){
+     this.flagPenalty();return
+    }
     if(h.target){
      const sum=hits.get(h.target)||{amount:0,critical:false,end:h.end}
      sum.amount+=pelletPower(h.distance,h.critical)
@@ -816,7 +900,7 @@ class Match{
   const p=this.p,skill=this.skill,ramp=this.survival?(this.wave-1)/7:0
   if(b.wait){
    b.fade=max(0,b.fade-dt)
-   if(!this.death&&(!this.survival||b.pending)){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
+   if(!this.finished&&!this.death&&(!this.survival||b.pending)){b.wait=max(0,b.wait-dt);if(!b.wait)this.spawn(b)}
    return
   }
   b.hit*=exp(-dt*16)
@@ -824,9 +908,9 @@ class Match{
    b.vx=b.vz=b.pace=b.strideX=b.strideZ=b.wind=0
    return
   }
-  if(this.death){
+  if(this.death||this.outro){
    // Survivors disperse instead of continuing to track the fallen player.
-   const now=this.death.start+this.death.age
+   const now=this.death?this.death.start+this.death.age:this.time+this.outro.clock
    if(now>=b.nextThink){
     b.nextThink=now+.09
     b.nextPoint=followRoute(b)
@@ -847,12 +931,22 @@ class Match{
   const dx=look?look.x-b.x:clear?goal[0]-b.x:sin(b.yaw)
   const dz=look?look.z-b.z:clear?goal[2]-b.z:cos(b.yaw)
   const d=max(.001,hypot(dx,dz))
+  // Steer from perception snapshots. Keep reaction and cover checks separate
+  // from the faster movement updates, and never track an unseen live player.
+  let error=0
   if(d>.01){
-   const target=atan2(dx,dz)
-   if(this.death){
-    const turn=target-b.yaw
-    b.yaw+=atan2(sin(turn),cos(turn))*(1-exp(-dt*9))
-   }else b.yaw=target
+   const shot=b.wind&&b.mark
+   const target=shot?atan2(shot[0]-b.x,shot[2]-b.z):atan2(dx,dz)
+   const delta=target-b.yaw
+   error=delta>PI?delta-2*PI:delta< -PI?delta+2*PI:delta
+   const focus=clear&&!b.wind&&b.firePose<.12
+   const drift=focus ? .052*sin(this.time*2.7+b.id*3.8):0
+   const limit=clear?7.8:5.1
+   const desired=clamp((error+drift)*(clear?13:8),-limit,limit)
+   b.turnSpeed=chase(b.turnSpeed,desired,clear?29:19,dt)
+   b.yaw+=b.turnSpeed*dt
+   if(b.yaw>PI)b.yaw-=2*PI
+   else if(b.yaw< -PI)b.yaw+=2*PI
   }
   b.firePose*=exp(-dt*15)
   b.ready=chase(b.ready||0,b.wind||b.firePose>.13?1:0,b.wind?28:8,dt)
@@ -899,11 +993,12 @@ class Match{
   const travel=hypot(b.x-ox,b.z-oz)
   b.step+=travel*3.82;b.pace=chase(b.pace,min(1,travel/(dt*2.2)),24,dt)
   if(travel>.0001){
-   b.strideX=chase(b.strideX,((b.x-ox)*dz-(b.z-oz)*dx)/(travel*d),15,dt)
-   b.strideZ=chase(b.strideZ,((b.x-ox)*dx+(b.z-oz)*dz)/(travel*d),15,dt)
+   const sx=sin(b.yaw),sz=cos(b.yaw)
+   b.strideX=chase(b.strideX,((b.x-ox)*sz-(b.z-oz)*sx)/travel,15,dt)
+   b.strideZ=chase(b.strideZ,((b.x-ox)*sx+(b.z-oz)*sz)/travel,15,dt)
   }
 
-  if(this.mode==='warmup'||p.down||p.guard)return
+  if(this.finished||this.mode==='warmup'||p.down||p.guard)return
   b.cool-=dt
   if(b.wind){
    b.wind=max(0,b.wind-dt)
@@ -927,7 +1022,7 @@ class Match{
      }
     }
    }
-  }else if(clear&&b.cool<=0&&d<24&&b.stage!=='cover'&&b.stage!=='hold'&&
+  }else if(clear&&abs(error)<.32&&b.cool<=0&&d<24&&b.stage!=='cover'&&b.stage!=='hold'&&
     this.time>=this.fireAt&&visibleFrom(b,goal)){
    b.wind=skill.wind+this.random()*.07
    // Stagger attacks and break up long volleys, even with ten active bots.
@@ -940,8 +1035,17 @@ class Match{
    // wider misses even on a stationary target at short range.
    const offset=this.random()*2-1
    const miss=offset*(1+skill.tail*(2*offset*offset-1))*skill.error*clamp(d/11,.98,1.57)
-   b.mark=add(goal,[p.vx*lead+miss*dz/d,0,p.vz*lead-miss*dx/d])
+   const height=-.14+.135*sin(this.time*4.13+b.id*2.42)
+   b.mark=add(goal,[p.vx*lead+miss*dz/d,height,p.vz*lead-miss*dx/d])
   }
+ }
+ flagPenalty(){
+  const p=this.p
+  p.hurt=.36;p.attacker=p.yaw+PI
+  this.emit('hurt')
+  this.eliminate()
+  this.death.flag=true
+  if(this.practice)this.target=null
  }
  eliminate(){
   const p=this.p
@@ -971,6 +1075,28 @@ class Match{
     for(const e of this.fx)if(e.life>0)this.fx[kept++]=e
     this.fx.length=kept
    }
+ }
+ advanceOutro(dt){
+  if(!this.outro){
+   this.outro={age:0,clock:0}
+   for(const b of this.bots){
+    clearOrder(b)
+    b.wind=0;b.sees=false;b.lastSeen=null;b.nextThink=this.time+.025*b.id
+   }
+  }
+  const out=this.outro
+  out.age+=dt
+  const duration=dt*(1-.69*phase(out.age,0,.46)+.34*phase(out.age,.84,1.5))
+  const steps=Math.ceil(duration*60)
+  for(let i=0;i<steps;i++){
+   const step=duration/steps
+   out.clock+=step
+   this.ageEffects(step)
+   this.p.flash=max(0,this.p.flash-step)
+   this.p.kick*=exp(-step*23)
+   for(const b of this.bots)this.enemy(b,step,null)
+   if(this.bots.length>1)separateBots(this.bots)
+  }
  }
  advanceFall(dt){
   const fall=this.death
@@ -1030,15 +1156,22 @@ class Match{
    if(this.mode==='blitz'&&this.time+1e-9>=this.duration){this.time=this.duration;this.finished=true;this.release();return}
    for(const k of ['hit','kill','chain'])this[k]=max(0,this[k]-dt)
    this.ageEffects(dt)
-   if(this.practice)trialTick(this)
+   if(this.practice&&!p.down)trialTick(this)
    if(this.finished)return
    if(p.down){
     if(this.death)this.advanceFall(dt)
     p.down=max(0,p.down-dt)
     if(!p.down){
+     if(this.practice&&this.death?.flag){
+      this.death=null
+      p.hp=100;p.down=p.hurt=p.flash=p.fireCD=p.kick=p.recoil=p.heat=p.regen=0
+      p.yaw=p.pitch=p.vx=p.vy=p.vz=0
+      this.target=null;this.nextTarget=this.time+.55
+      this.release();return
+     }
      this.death=null
      const best=spawns.slice().sort(([x,z],[u,v])=>min(...this.bots.map(b=>gap(b,{x:u,z:v})))-min(...this.bots.map(b=>gap(b,{x,z}))))[0]
-     this.p={...player(),x:best[0],z:best[1],yaw:atan2(best[0],best[1]),guard:1.4}
+     this.p={...player(),karambit:!!this.options.karambit,x:best[0],z:best[1],yaw:atan2(best[0],best[1]),guard:1.4}
      this.release()
      this.noise=this.report=null;this.fireAt=this.time;this.volley=0
      for(const b of this.bots){
@@ -1106,7 +1239,22 @@ class Match{
   // Hold a stable firing pose between taps. Only the viewmodel recovers.
   p.runRecovery=max(0,p.runRecovery-dt)
   const carryWeight=1-phase(p.runRecovery,0,.22)
-  if(p.slot===2)p.bfIdle+=max(0,dt-p.equip)
+  if(p.slot===2){
+   p.bfIdle+=max(0,dt-p.equip)
+   if(p.karambit){
+    if(p.kDraw){
+     if(!p.spin&&!p.slash)p.kDraw=max(0,p.kDraw-dt)
+     else if(p.slash?p.slash<butterflySwing-.1:p.spin<karambitInspect-.1)p.kDraw=0
+    }
+    p.kRecover=p.slash&&p.slash<=dt?karambitRecovery-(dt-p.slash):max(0,p.kRecover-dt)
+   }
+   // Freeze the outgoing pose during an interrupt. Retire it once
+   // the incoming action owns the whole rig, before its recovery.
+   if(p.bfIntro){
+    if(!p.slash&&(!p.spin||p.knifeJoin>=0))p.bfIntro=max(0,p.bfIntro-dt)
+    else if(p.slash?p.slash<butterflySwing-.1:p.spin<butterflyDisplay-.21)p.bfIntro=0
+   }
+  }
   if(p.slot===3){
    const active=this.aim&&!p.equip&&!p.reload&&!p.selector&&!p.stow&&!p.mantle
    p.uzoOut=chase(p.uzoOut,active?0:1,24,dt)
@@ -1154,6 +1302,7 @@ class Match{
   // Advance both halves of a switch even when round time is frozen.
   p.stow=max(0,p.stow-dt)
   p.equip=max(0,p.equip-dt)
+  if(p.bfExit&&item.draw-p.equip>=butterflyHandoff)p.bfExit=null
   if(intro){
    if(!p.stow&&p.nextSlot>=0)this.select(p.nextSlot)
    return
@@ -1164,7 +1313,10 @@ class Match{
   }
   const spinBefore=p.spin
   const carry=item.max&&p.fireCD>0&&this.fire&&!p.semi?max(0,dt-p.fireCD):0
-  for(const k of ['selector','check','flash','hurt','fireCD','guard','regen','slash','spin','buffer'])p[k]=max(0,p[k]-dt)
+  for(const k of ['selector','check','flash','hurt','fireCD','guard','regen','slash','buffer'])p[k]=max(0,p[k]-dt)
+  // Drive contact events and the hand pose from the same eased clip clock.
+  const spinRate=p.spin&&p.slot===2&&!p.karambit?mix(.59,1,phase(p.spin,.54,1.03)):1
+  p.spin=max(0,p.spin-dt*spinRate)
   if(item.max&&p.fireCD<1e-8)p.fireCD=0
   if(!p.regen&&!this.survival)p.hp=min(100,p.hp+dt*12)
   p.kick*=exp(-dt*23);p.recoil*=exp(-dt*8)
@@ -1211,9 +1363,16 @@ class Match{
   if(!p.mantle&&item.max&&!p.ammo&&!p.fireCD)this.reload()
   if(!p.mantle&&!p.stow&&!p.selector&&trigger&&!p.fireCD&&!p.equip&&(p.ammo||!item.max)&&!p.reload){
    this.shoot()
+   if(p.down)return
    if(p.fireCD){p.fireCD-=carry;if(p.slot===4)p.rigShot=p.fireCD}
   }
-  if(p.slot===2&&p.spin&&!p.mantle){
+  if(p.slot===2&&p.karambit&&p.spin&&!p.mantle){
+   for(const at of karambitCues){
+    const cue=karambitInspect-at
+    if(spinBefore>cue&&p.spin<=cue)this.emit('karTurn')
+   }
+  }
+  if(p.slot===2&&p.spin&&!p.mantle&&!p.karambit){
    for(const [at,cue] of butterflyContacts){
     const remaining=butterflyDisplay-at
     if(spinBefore>remaining&&p.spin<=remaining)this.emit(cue)

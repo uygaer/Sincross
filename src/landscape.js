@@ -10,8 +10,8 @@ function landscape(g,hill){
  g.face([[-161,seaY,161],[161,seaY,161],[161,seaY,-161],[-161,seaY,-161]],0x43899d,5)
  g.horizon=g.n
  const post=flagBase(hill)
- g.rod(I,post,add(post,[0,6.38,0]),.057,metal,9,.03,2)
- g.rod(I,add(post,[0,6.38,0]),add(post,[0,6.49,0]),.076,brass,8)
+ g.rod(I,post,add(post,[0,12.63,0]),.057,metal,9,.03,2)
+ g.rod(I,add(post,[0,12.63,0]),add(post,[0,12.74,0]),.076,brass,8)
  // Test the complete oriented geometry, including the sloped leaf cards.
  // Translate as a unit so normals, leaf coordinates and trunk joints agree.
  function keepOutside(first,x,z,margin){
@@ -166,11 +166,14 @@ function flagBase(hill){return hill?[15.94,0,limits[1]+.69]:[-12.1,0,limits[1]+.
 function siteFlag(g,t,hill){
  const anchor=flagBase(hill)
  function point(u,v){
-  return add(anchor,[-1.97*u,6.25-1.33*v-u*.24+.063*u*sin(t*3.9+u*6.3+v),.18*u*sin(6.7*u-2.42*t+v*.28)])
+  return add(anchor,[-1.97*u,12.5-1.33*v-u*.24+.063*u*sin(t*3.9+u*6.3+v),.18*u*sin(6.7*u-2.42*t+v*.28)])
  }
+ let top=point(0,0),bottom=point(0,1)
  for(let i=0;i<15;i++){
   const a=i/15,b=(i+1)/15,offset=g.n
-  g.face([point(a,0),point(a,1),point(b,1),point(b,0)],0xdb1029,39)
+  const right=point(b,0),low=point(b,1)
+  g.face([top,bottom,low,right],0xdb1029,39)
+  top=right;bottom=low
   let k=offset
   for(const [u,v] of [[a,0],[a,1],[b,1],[a,0],[b,1],[b,0]]){
    g.v[k+3]=u;g.v[k+4]=v;k+=10

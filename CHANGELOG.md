@@ -1,3 +1,47 @@
+# Sincross+ v1.3 — New Viewmodels, Crosshairs & Gameplay Update
+
+### Weapons & Animations
+
+- Improved Karambit attack chaining, spin animations and transitions.
+- Improved draw-to-inspect animation transitions for both knives.
+- Updated the GX-9 model, textures, materials and first-person positioning.
+- Improved UZO wrist positioning, inspect animations and empty reload grips.
+- Refined Showgun ADS positioning, finger placement and inspect stability.
+- Removed decorative markings from the Butterfly blade.
+
+### Viewmodels & Skins
+
+- Added Combat Gloves and Tactical Gloves.
+- Introduced redesigned glove textures, detailed stitching, improved fabric and skin materials, and multiple color options.
+- Refined hand proportions, finger movements, weapon grips and wrist transitions.
+- Set grey Combat Gloves as the default viewmodel. You can change it under Settings → Skins.
+- Removed the legacy V1 viewmodel.
+
+### Gameplay & AI
+
+- Improved bot aiming, rotation and reaction behavior.
+- Refined character hitboxes for more accurate hit detection.
+- Added smoother end-of-round transitions.
+
+### Settings, Interface & Crosshair
+
+- Redesigned crosshair customization with live previews, presets, size, thickness, gap, color, opacity, outline and center dot options.
+- Updated default controls and gameplay settings while preserving existing player preferences.
+- Enabled automatic fullscreen by default.
+- Limited keyboard lock warnings to five seconds.
+
+### Performance & Stability
+
+- Optimized game initialization and rendering.
+- Improved animation consistency across different frame rates.
+- Fixed various clipping, animation, audio synchronization and gameplay issues.
+
+### Most Important Update
+
+- Raised the flag of Türkiye on some maps — don't try to shoot it, or you will be punished.
+
+---
+
 # Sincross+ v1.2.3 — Knife & Animation Update
 
 ### Butterfly

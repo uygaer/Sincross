@@ -1,6 +1,7 @@
 // Draw each imported model in one indexed batch. Only the 63 weighted
 // joints are sampled at runtime. The scene, camera and control rig stay offline.
 function decodeAsset(s){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s).buffer
  const a=new Uint8Array(Math.floor(s.replace(/=+$/,'').length*3/4))
  if(typeof atob==='function'){
   const bytes=atob(s)
@@ -38,8 +39,6 @@ function unpackModel(data,material){
  return mesh
 }
 const uzoMesh=unpackModel(armory.uzo,20)
-// Gloved arm vertices use the glove material (art/130/arms.py).
-for(let i=0;i<armory.uzo.arm;i++){uzoMesh[i*10+8]=1;uzoMesh[i*10+9]=57}
 const uzoPose=new Float32Array(63*12)
 const uzoKeys=(()=>{
  const raw=new Int16Array(decodeAsset(armory.uzo.frames))
@@ -110,6 +109,16 @@ function uzoFrame(p){
 function uzoView(g,p,t){
  const {f,axis,tip}=uzoFrame(p)
  g.hands.part(f,uzoMesh)
+ {
+  sharedArms.pose.set(uzoPose.subarray(0,sharedArms.pose.length))
+  finishArms(g,f,.65,3)
+  if(p.reload&&!p.ammo&&!p.equip){
+   // Use the same 30 Hz source clock as the empty reload track.
+   const key=(uzoEmpty-p.reload)*uzoEmptyRate*30
+   const grip=phase(key,59,63.5)*(1-phase(key,75.8,78.6))
+   if(grip)(useCombat()?combatRack:tacticalRack)(f,grip)
+  }
+ }
  if(p.flash>0){
   const end=add(tip,mul(axis[2],.131))
   g.rod(I,tip,end,.032,0xffdf93,6,.002,3)

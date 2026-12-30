@@ -3,6 +3,7 @@
 const englishUI = Object.freeze({
 
   // Navigation and accessibility
+  "SIKTIĞIN YERE DİKKAT ET": "WATCH WHERE YOU SHOOT",
   "Dil": "Language",
   "Tam ekran": "Fullscreen",
   "TAM EKRAN": "FULLSCREEN",
@@ -50,8 +51,12 @@ const englishUI = Object.freeze({
   "Sınırsız mermi": "Infinite Ammo",
   "FPS, kare süresi ve hız": "FPS, Frame Time & Speed",
   "Bıçak": "Knife",
+  "Kelebek": "Butterfly",
+  "KELEBEK": "BUTTERFLY",
   "Eldiven": "Gloves",
+  "Mavi": "Blue",
   "Gri": "Gray",
+  "Koyu kırmızı": "Dark Red",
   "Kum": "Sand",
   "MODEL KAYNAKLARI": "MODEL CREDITS",
   "· Silah ve animasyonlar ortak UZO iskeletine uyarlandı.": "· Weapon and animations adapted to the shared UZO rig.",
@@ -63,6 +68,14 @@ const englishUI = Object.freeze({
   "· Tutuş ve kaplama uyarlandı.": "· Grip and texture adapted.",
   "DURUŞ": "STANDING STILL",
   "HAREKET": "MOVING",
+  "Hazır ayar": "Preset",
+  "Renk": "Color",
+  "Özel renk": "Custom color",
+  "Kalınlık": "Thickness",
+  "Boşluk": "Gap",
+  "Opaklık": "Opacity",
+  "Merkez nokta": "Center dot",
+  "Dış çizgi": "Outline",
   "Stil": "Style",
   "Turkuaz artı": "Cyan Cross",
   "Yeşil nokta": "Green Dot",
@@ -237,6 +250,7 @@ const englishUI = Object.freeze({
   // System messages
   "Tam ekran açılamadı · Ctrl+W sekmeyi kapatabilir": "Fullscreen unavailable · Ctrl+W may close this tab",
   "Klavye izni bekleniyor": "Waiting for keyboard permission",
+  "Uyarlanmıştır": "Adapted",
   "Klavye kilidi desteklenmiyor · Ctrl+W sekmeyi kapatabilir": "Keyboard lock unavailable · Ctrl+W may close this tab",
   "Klavye kilidi kapalı · Ctrl+W sekmeyi kapatabilir": "Keyboard lock off · Ctrl+W may close this tab",
   "Fare kilidi açılamadı. Dosyayı Chrome veya Edge’de doğrudan açıp tekrar tıkla.": "Couldn’t capture the mouse. Open the file directly in Chrome or Edge and click again.",

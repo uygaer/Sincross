@@ -327,7 +327,16 @@ function surfaceHit(o,d){
  let best=70,index=-1
  for(const b of surfaceBatches){
   if(rayBox(o,d,b.x,b.y,b.z,b.w,b.h,b.d)>best)continue
-  for(let i=b.i;i<b.end;i+=30){
+  const hit=triangleEntry(o,dx,dy,dz,v,b.i,b.end,best)
+  if(hit){best=hit.t;index=hit.index}
+ }
+ if(index<0)return null
+ const n=[v[index+3],v[index+4],v[index+5]]
+ return {t:best,n:dot(n,d)>0?mul(n,-1):n}
+}
+function triangleEntry(o,dx,dy,dz,v,start,end,best){
+ let index=-1
+ for(let i=start;i<end;i+=30){
    const x=v[i],y=v[i+1],z=v[i+2]
    const ax=v[i+10]-x,ay=v[i+11]-y,az=v[i+12]-z
    const bx=v[i+20]-x,by=v[i+21]-y,bz=v[i+22]-z
@@ -342,11 +351,18 @@ function surfaceHit(o,d){
    if(w< -1e-7||w+u>1.0000001)continue
    const t=(bx*qx+by*qy+bz*qz)/det
    if(t>.002&&t<best){best=t;index=i}
-  }
  }
- if(index<0)return null
- const n=[v[index+3],v[index+4],v[index+5]]
- return {t:best,n:dot(n,d)>0?mul(n,-1):n}
+ return index<0?null:{t:best,index}
+}
+const flagSurface=new Mesh(900)
+function flagEntry(o,d,limit,time){
+ if(arenaId===1||d[1]<=0||d[2]<=0)return null
+ const hill=arenaId===2,base=flagBase(hill)
+ if(rayBox(o,d,base[0]-.985,11.69,base[2],.99,.84,.19)>=limit)return null
+ // Use the displayed strip triangles, not a rectangular trigger or the pole.
+ flagSurface.reset()
+ siteFlag(flagSurface,time,hill)
+ return triangleEntry(o,d[0],d[1],d[2],flagSurface.v,0,flagSurface.n,limit)
 }
 function makeImpact(at,n,time){
  const tangent=norm(cross(abs(n[1])>.95?X:Y,n)),bitangent=cross(n,tangent)

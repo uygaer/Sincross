@@ -1,8 +1,13 @@
 // Deinterleave once, at the recording's own sample rate. Positional voices
 // are spatialized separately by their Web Audio panners.
-function decodePCM(ac,[rate,channels,data]){
+const warmPCM=new WeakMap()
+function decodePCM(ac,clip){
+ const cached=warmPCM.get(clip)
+ if(cached){warmPCM.delete(clip);return cached}
+ const [rate,channels,data]=clip
  const bytes=atob(data),frames=bytes.length/(2*channels)
- const buf=ac.createBuffer(channels,frames,rate)
+ const buf=ac?ac.createBuffer(channels,frames,rate):
+  new AudioBuffer({numberOfChannels:channels,length:frames,sampleRate:rate})
  for(let c=0;c<channels;c++){
   const pcm=buf.getChannelData(c)
   for(let i=0,k=c*2;i<frames;i++,k+=channels*2)

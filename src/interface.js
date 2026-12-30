@@ -32,10 +32,32 @@ function save(key,value){
 }
 // Keep known settings and key bindings when loading older profiles.
 const options={...defaults}
-for(const [key,value] of Object.entries(read('options',{}))){
+const sightColors=['#55fff1','#67ff64','#ffffff','#ffe52a','#ffffff','#e999ff','#88ff30','#ff614e']
+function sightPreset(i){
+ return {reticle:i,sightColor:sightColors[i],sightWidth:[1.5,2.25,1.5,2,1.5,1.5,1,2][i],
+  sightGap:[3,0,3,3.5,7,7,3,0][i],sightAlpha:255,sightOutline:true,sightDot:i===1||i===4}
+}
+const savedOptions=read('options',{})
+// New names take priority when an older profile contains both keys.
+for(const [legacy,current] of [['deltaForce','combatGloves'],['deltaAccent','combatAccent']]){
+ if(Object.hasOwn(savedOptions,legacy)&&!Object.hasOwn(savedOptions,current))options[current]=savedOptions[legacy]
+}
+for(const [key,value] of Object.entries(savedOptions)){
  if(key==='keys'||Object.hasOwn(defaults,key))options[key]=value
 }
+if(!Number.isInteger(options.reticle)||!sightColors[options.reticle])options.reticle=defaults.reticle
+const presetFallback=sightPreset(options.reticle)
+for(const key of Object.keys(presetFallback)){
+ if(!Object.hasOwn(savedOptions,key)||typeof options[key]!==typeof presetFallback[key])options[key]=presetFallback[key]
+}
+if(!/^#[a-f0-9]{6}$/i.test(options.sightColor))options.sightColor=presetFallback.sightColor
+for(const [key,lo,hi] of [['sightScale',25,200],['sightWidth',.5,5],['sightGap',0,12],['sightAlpha',0,255]]){
+ options[key]=Number.isFinite(options[key])?clamp(options[key],lo,hi):defaults[key]
+}
 options.motionBlur=options.motionBlur===true
+options.karambit=options.karambit===true
+options.combatGloves=options.combatGloves===true
+if(![0,1,2].includes(options.combatAccent))options.combatAccent=defaults.combatAccent
 options.blurAmount=Number.isFinite(options.blurAmount)?clamp(Math.round(options.blurAmount),0,100):defaults.blurAmount
 normalizeWheel(options)
 options.bots=Number.isFinite(options.bots)?clamp(Math.round(options.bots),0,maxBots):defaults.bots
@@ -55,9 +77,13 @@ const world=$('world'),hud=$('hud'),ui=hud.getContext('2d')
 let state='home',mode='survival',panel=false,fps=0,frameMs=0
 function resize(){
  const dpr=min(devicePixelRatio||1,2)
- world.width=Math.round(innerWidth*dpr*options.scale/100)
- world.height=Math.round(innerHeight*dpr*options.scale/100)
- hud.width=Math.round(innerWidth*dpr);hud.height=Math.round(innerHeight*dpr)
+ // Reassigning even an unchanged dimension clears the backing store.
+ const w=Math.round(innerWidth*dpr*options.scale/100),h=Math.round(innerHeight*dpr*options.scale/100)
+ const hw=Math.round(innerWidth*dpr),hh=Math.round(innerHeight*dpr)
+ if(world.width!==w)world.width=w
+ if(world.height!==h)world.height=h
+ if(hud.width!==hw)hud.width=hw
+ if(hud.height!==hh)hud.height=hh
 }
 let critical=false
 function healthFeedback(){
@@ -74,6 +100,8 @@ function show(next){
  state=next
  const eliminated=next==='end'&&game.survival&&!!game.death
  $('shade').classList.toggle('eliminated',eliminated)
+ $('shade').classList.toggle('completed',next==='end'&&!panel&&!eliminated)
+ if(next==='play'&&hud.style)hud.style.opacity='1'
  healthFeedback();audio.location()
  $('front').hidden=next!=='home'||panel
  $('shade').hidden=!panel&&(next==='home'||next==='play')
@@ -98,7 +126,7 @@ function recordKey(level,infinite,count,seconds=options.duration){
 }
 function mapPanel(){
  const map=arenas[options.arena]
- document.title='Sincross 1.2.2 · '+map.name
+ document.title='Sincross 1.3 · '+map.name
  const title=upper(map.name)
  $('where').textContent=$('mapFooter').textContent=$('mapName').textContent=title
  $('mapCount').textContent='ARENA   '+(options.arena+1)+' / '+arenas.length
@@ -191,7 +219,7 @@ function pauseMessage(){
  return 'Süre sınırı yok. Botlar karşılık vermez.'
 }
 function summary(end=false){
- if(game.finished&&game.death&&(!end||game.death.age<game.death.duration))return
+ if(game.finished&&(!end||game.death&&game.death.age<game.death.duration))return
  game.release()
  renderSummary(end)
  show(end?'end':'pause')
@@ -275,7 +303,10 @@ const fields=[
  ['scale','Çözünürlük (%)',50,125,5]
 ]
 function setSkins(current){
- $('sandGlove').selectedIndex=current.sandGlove?1:0
+ $('handModel').selectedIndex=current.combatGloves?0:1
+ $('knifeModel').selectedIndex=current.karambit?1:0
+
+ $('combatAccent').selectedIndex=current.combatAccent
 }
 function settings(current){
  $('modelCredits').open=false
@@ -383,6 +414,13 @@ function drawHud(){
   c.globalAlpha=phase(age,0,.28)
   rect(0,0,w,h,shade)
   if(impact>0){c.globalAlpha=.17*impact;rect(0,0,w,h,'#101623')}
+  if(fall?.flag){
+   const enter=phase(age,0,.16),top=h*.26+14*(1-enter)
+   c.globalAlpha=enter*(1-(game.finished?phase(age,1.34,1.72):phase(age,1.65,2.18)))
+   plate(x-229,top,458,61,12,12,'rgba(7,17,30,.87)')
+   rect(x-132,top,264,3,hot)
+   label(uiText('SIKTIĞIN YERE DİKKAT ET'),x,top+41,32,white,'center',true,426)
+  }
   if(!game.finished){
    c.globalAlpha=phase(age,.36,.65)
    label(uiText('YENİDEN DOĞUYORSUN'),x,h-109,25,white,'center',true)
@@ -440,7 +478,7 @@ function drawHud(){
   if(!a&&!game.kill&&!game.blocked&&!p.reload&&game.trials%8===0)
    label([uiText('HIZLI VUR'),uiText('HAREKETİ TAKİP ET'),uiText('HEDEF BAŞINA TEK ATIŞ')][stage],x,y-86,23,white,'center',true)
  }
- if(game.race){
+ if(game.race&&!game.finished){
   const i=game.splits.length,goal=game.route[i],next=game.route[i+1],last=game.route[i-1]
   const distance=gap(goal,p),rise=goal.y-(p.ground?p.y:p.launchY)
   const since=game.time-game.gateFlash+.56
@@ -523,7 +561,7 @@ function drawHud(){
  meter(56,174,10,p.hp/100,health)
  const item=gear[p.slot],rail=w-284
  panel(rail,242,-1,hot)
- label(item.name,rail+16,h-61,p.slot===2?22:28,white,'left',true,p.slot===2?112:104)
+ label(p.slot===2?(p.karambit?'KARAMBIT':uiText(item.name)):item.name,rail+16,h-61,p.slot===2?22:28,white,'left',true,p.slot===2?112:104)
  if(item.max&&game.unlimited){
   label('∞',w-61,h-54,46,blue,'right')
   meter(rail+14,214,1,1,blue)
@@ -574,7 +612,7 @@ function drawHud(){
  const focal=w/(2*tan((options.fov+3.2*p.boost)*rad/2)*mix(1,.57,p.ads))
  const fixedDot=p.ads>.74&&p.slot!==0
  const radius=options.dynamic&&!fixedDot?spreadRadius(p)*focal:0
- if(!p.mantle)drawSight(c,options.reticle,options.sightScale/100,radius,p.ads>.74)
+ if(!p.mantle)drawSight(c,options.reticle,options.sightScale/100,radius,p.ads>.74,options)
  if(game.hit){
   c.globalAlpha=min(1,game.hit*18)
   c.rotate(PI/4)
@@ -586,54 +624,84 @@ function drawHud(){
  }
  c.restore()
 }
+const sightRanges=['sightScale','sightWidth','sightGap','sightAlpha']
+const sightFlags=['sightDot','sightOutline','dynamic']
+const swatches=['#55fff1','#67ff64','#ffffff','#ffe52a','#ff614e','#e999ff','#4fa8ff','#111820']
+function wireSight(){
+ for(const id of [...sightRanges,...sightFlags,'sightColor'])$(id).oninput=previewSight
+ $('reticle').oninput=()=>{
+  const i=$('reticle').selectedIndex
+  setSight({...defaults,...sightPreset(i),sightScale:+$('sightScale').value,dynamic:$('dynamic').checked})
+  previewSight()
+ }
+ swatches.forEach((color,i)=>$('swatch'+i).onclick=()=>{
+  $('sightColor').value=color;previewSight()
+ })
+}
 function setSight(current){
  $('reticle').selectedIndex=current.reticle
- $('dynamic').checked=current.dynamic
- $('sightScale').value=current.sightScale
+ for(const id of sightFlags)$(id).checked=current[id]
+ for(const id of [...sightRanges,'sightColor'])$(id).value=current[id]
+}
+function readSight(){
+ const data={reticle:$('reticle').selectedIndex,sightColor:$('sightColor').value}
+ for(const id of sightRanges)data[id]=+$(id).value
+ for(const id of sightFlags)data[id]=$(id).checked
+ return data
 }
 function previewSight(){
- const scale=+$('sightScale').value/100
- $('scaleText').textContent=copy.percent($('sightScale').value)
+ const data=readSight(),style=data.reticle
+ $('scaleText').textContent=copy.percent(data.sightScale)
+ for(const id of sightRanges.slice(1))$(id+'Text').textContent=String(data[id])
+ $('colorText').textContent=data.sightColor.toUpperCase()
+ swatches.forEach((color,i)=>$('swatch'+i).classList.toggle('picked',color===data.sightColor))
+ $('sightGap').disabled=$('sightDot').disabled=style===1
  const c=$('sample').getContext('2d')
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,800,300)
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,800,214)
  for(const x of [200,600]){
-  c.setTransform(4,0,0,4,x,140)
-  drawSight(c,$('reticle').selectedIndex,scale,$('dynamic').checked&&x===600?15:0,false)
+  const zoom=min(4,81/(max(1,data.sightScale/100)*(data.sightGap+8)+11))
+  c.setTransform(zoom,0,0,zoom,x,91)
+  drawSight(c,style,data.sightScale/100,data.dynamic&&x===600?8:0,false,data)
  }
 }
-const sightColors=['#55fff1','#67ff64','#fff','#ffe52a','#fff','#e999ff','#88ff30','#ff614e']
-function drawSight(c,style,scale,radius,ads){
- const color=sightColors[style],edge='#06131fe0'
- const gap=3.4*scale+radius
+function drawSight(c,style,scale,radius,ads,config=sightPreset(style)){
+ const color=config.sightColor,edge='#06131fe0'
+ // Cross and T arms change length independently of their width and gap.
+ const arms=style===0||style===2||style===3||style===6
+ const gap=config.sightGap*(arms?1:scale)+radius,width=config.sightWidth*(arms?1:scale)
+ const outline=config.sightOutline
  c.save()
+ c.globalAlpha=config.sightAlpha/255
  function dot(r){
   c.beginPath();c.arc(0,0,r,0,PI*2);c.fillStyle=color;c.fill()
-  c.lineWidth=1.2;c.strokeStyle=edge;c.stroke()
- }
- function line(x,y,u,v,width=2){
-  c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
-  c.strokeStyle=edge;c.lineWidth=width*scale+1.65;c.stroke()
-  c.strokeStyle=color;c.lineWidth=width*scale;c.stroke()
+  if(outline){c.lineWidth=1.2;c.strokeStyle=edge;c.stroke()}
  }
  if(ads||style===1){
-  dot((ads?2.65:2.35)*scale)
+  dot((ads?2.65:config.sightWidth)*scale)
   if(radius>3){
-   c.globalAlpha=.65
-   for(let i=0;i<4;i++){line(0,gap,0,gap+3,1);c.rotate(PI/2)}
+   c.globalAlpha*=.65
+   c.beginPath()
+   for(let i=0;i<4;i++){c.moveTo(0,gap);c.lineTo(0,gap+3);c.rotate(PI/2)}
+   c.lineWidth=scale;c.strokeStyle=color;c.stroke()
   }
- }else if(style===4){
-  dot(1.6*scale)
-  c.beginPath();c.arc(0,0,7*scale+radius,0,PI*2)
-  c.strokeStyle=edge;c.lineWidth=3.2*scale;c.stroke()
-  c.strokeStyle=color;c.lineWidth=1.6*scale;c.stroke()
- }else if(style===7){
-  for(const s of [-1,1])line(s*(7*scale+radius),7*scale+radius,s*radius,radius)
  }else{
-  for(let i=0;i<4;i++){
-   if(style===5)line(0,gap+4*scale,gap+4*scale,0,1.55)
-   else if(style!==3||i!==2)line(0,gap,0,gap+(style===6?5:7)*scale,style===6?1.15:2)
-   c.rotate(PI/2)
+  c.beginPath()
+  if(style===4)c.arc(0,0,max(.1,gap),0,PI*2)
+  else if(style===7){
+   for(const side of [-1,1]){c.moveTo(side*gap,gap);c.lineTo(side*(gap+7*scale),gap+7*scale)}
+  }else if(style===5){
+   const r=gap+scale
+   c.moveTo(0,r);c.lineTo(r,0);c.lineTo(0,-r);c.lineTo(-r,0);c.closePath()
+  }else{
+   const length=(style===6?5:7)*scale
+   for(let i=0;i<4;i++){
+    if(style!==3||i!==2){c.moveTo(0,gap);c.lineTo(0,gap+length)}
+    c.rotate(PI/2)
+   }
   }
+  if(outline){c.strokeStyle=edge;c.lineWidth=width+1.65;c.stroke()}
+  c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  if(config.sightDot)dot(max(.6,width*.78))
  }
  c.restore()
 }

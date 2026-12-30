@@ -122,19 +122,25 @@ function connect(){
   }else if(!$('skins').hidden)setSkins(defaults)
   else setGeneral(defaults)
  }
+
  $('motionBlur').onchange=$('blurAmount').oninput=refreshBlur
  $('save').onclick=()=>{
   for(const [key,,lo,hi] of fields){
    const v=Number($(key).value)
    options[key]=Number.isFinite(v)?clamp(v,lo,hi):defaults[key]
   }
-  options.reticle=$('reticle').selectedIndex;options.difficulty=$('difficulty').selectedIndex+1
+  Object.assign(options,readSight())
+  options.difficulty=$('difficulty').selectedIndex+1
   options.motionBlur=$('motionBlur').checked
   options.blurAmount=clamp(Math.round(+$('blurAmount').value),0,100)
   options.autoFull=$('autoFull').checked
-  options.sightScale=+$('sightScale').value
-  options.dynamic=$('dynamic').checked
-  options.sandGlove=$('sandGlove').selectedIndex===1
+  options.karambit=$('knifeModel').selectedIndex===1
+  if(options.karambit)draw?.prepareKarambit?.()
+  game.setKnife(options.karambit)
+  options.combatGloves=$('handModel').selectedIndex===0
+  options.combatAccent=$('combatAccent').selectedIndex
+  draw?.selectArms?.(options.combatGloves)
+
   options.fps=$('fps').checked
   options.wheelJump=+$('wheelJump').value
   options.wheelWeapon=+$('wheelWeapon').value
@@ -172,7 +178,12 @@ function connect(){
  installPlayKeyboard()
  window.addEventListener('blur',()=>{gaze.target=null;if(state==='play')summary()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')summary();audio.location()})
- window.addEventListener('resize',resize)
+ let pendingResize=false
+ window.addEventListener('resize',()=>{
+  if(pendingResize)return
+  pendingResize=true
+  requestAnimationFrame(()=>{pendingResize=false;resize()})
+ })
  world.addEventListener('webglcontextlost',()=>warn('Grafik bağlantısı kesildi. Oyunu yenile.'))
 }
 function scene(menu,time,aspect){
@@ -191,8 +202,11 @@ function scene(menu,time,aspect){
  }else{
   const fall=game.death
   cam=fall?fall.cam:cameraOf(p)
+  const ending=game.outro
+  const ease=ending?phase(ending.age,0,.74):0
+  if(ending)cam=frame(cam,O,.022*ease,.024*ease)
   const ready=fall?1-phase(fall.age,0,.29):1
-  fov=2*Math.atan(tan((options.fov+3.2*p.boost*ready)*rad/2)*mix(1,.57,p.ads*ready)/aspect)
+  fov=2*Math.atan(tan((options.fov+3.2*p.boost*ready)*rad/2)*mix(1,.57,p.ads*ready)*(1-.055*ease)/aspect)
   const halfHeight=tan(fov*.5)
   for(const b of game.bots){
    if(b.wait&&!b.fade)continue
@@ -236,14 +250,18 @@ function scene(menu,time,aspect){
     actors.box(frame(I,e.at,e.life*10,e.life*13),0,0,0,r,r*.72,r*.67,e.c,0,3)
    }
   }
-  if(!fall||fall.age<.43){
+  if((!fall||fall.age<.43)&&(!ending||ending.age<.62)){
    if(p.mantle)mantleView(view,p,time,cam,fov,viewFov)
    else firstPerson(view,p,time)
    if(fall)optics.cam=fallingHands(optics,fall)
+   if(ending){
+    const drop=phase(ending.age,.015,.62)
+    optics.cam=frame(optics.cam,[0,.91*drop,.03*drop],0,.19*drop,-.055*drop)
+   }
   }
  }
  while(shadows.length<maxBots*3)shadows.push(88,0,88)
- const showHands=!menu&&(!game.death||game.death.age<.43)
+ const showHands=!menu&&(!game.death||game.death.age<.43)&&(!game.outro||game.outro.age<.62)
  const grip=showHands&&p.mantle
  const contact=grip?[grip.edgeX,grip.edgeZ,grip.nx,grip.nz,grip.h,grip.t]:null
  return {robots,moving,viewFov,viewCam:optics.cam,hands:view.hands,contact,cam,fov,shadows,time,flash:menu?0:p.flash*21,actors:actors.data(),view:showHands?view.data():null}
@@ -264,22 +282,26 @@ function loop(now){
   audio.scene?.knife(game.p)
   audio.feet?.update(game,min(elapsed,.15))
   const fall=game.death
-  if(!game.finished||fall){
-   draw(scene(false,fall?fall.start+fall.age:game.time,world.width/world.height),elapsed)
-   drawHud()
-  }
-  if(game.finished&&(!fall||fall.age>=fall.duration)){
+  if(game.finished&&!fall)game.advanceOutro(min(elapsed,.1))
+  const end=game.outro
+  draw(scene(false,fall?fall.start+fall.age:game.time+(end?.clock||0),world.width/world.height),elapsed)
+  if(!end||end.age<.42)drawHud()
+  if(end)hud.style.opacity=String(1-phase(end.age,0,.42))
+  if(game.finished&&(fall?fall.age>=(fall.flag?1.72:fall.duration):end.age>=.74)){
    menuFrame=now
    summary(true)
   }
  }else{
   windowStart=now;frameCount=0
-  if(state==='end'&&game.death&&!document.hidden&&now-menuFrame>=32){
+  if(state==='end'&&(game.death||game.outro)&&!document.hidden&&now-menuFrame>=32){
    const dt=min(.15,(now-menuFrame)*.001)
    menuFrame=now
-   game.advance(dt)
-   audio.feet?.update(game,dt)
-   draw(scene(false,game.death.start+game.death.age,world.width/world.height))
+   if(game.death){
+    game.advance(dt)
+    audio.feet?.update(game,dt)
+   }else game.advanceOutro(dt)
+   const t=game.death?game.death.start+game.death.age:game.time+game.outro.clock
+   draw(scene(false,t,world.width/world.height))
   }
   if(state==='home'&&now-menuFrame>(gaze.target&&!panel?15:33)){
    draw(scene(true,now*.001,world.width/world.height))
@@ -288,6 +310,26 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
+// Keep media decoding and shader compilation off the Play gesture.
+function prepareLobby(){
+ const clips=typeof AudioBuffer==='function'&&window.AudioContext?
+  [...movementPCM,...Object.values(weaponPCM),...Object.values(cuePCM)]:[]
+ const schedule=fn=>window.requestIdleCallback?window.requestIdleCallback(fn,{timeout:300}):setTimeout(fn,24)
+ function batch(){
+  if(state!=='home'||launch||audio.ac)return
+  const start=performance.now()
+  do{
+   const clip=clips.pop()
+   if(!clip)return
+   try{warmPCM.set(clip,decodePCM(null,clip))}catch{return}
+  }while(performance.now()-start<3)
+  if(clips.length)schedule(batch)
+ }
+ schedule(batch)
+ schedule(()=>{
+  if(state==='home'&&!launch)draw.prepareMotion()
+ })
+}
 function launchApp(){
  try{
   initLanguage()
@@ -295,6 +337,7 @@ function launchApp(){
   draw=renderer(world,currentArenaMesh())
   connect();show('home')
   draw(scene(true,0,world.width/world.height))
+  prepareLobby()
   requestAnimationFrame(loop)
  }catch(e){warn(e.message);console.error(e)}
 }

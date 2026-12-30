@@ -11,7 +11,7 @@ function linkShaders(gl,vert,frag){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  return program
 }
-const gloveSources={shell:'assets/shell.jpg',normal:'assets/normal.jpg',orm:'assets/orm.jpg'}
+
 function renderer(canvas,world){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})
  if(!gl)throw Error('WebGL 2 gerekli. Chrome veya Edge’de donanım hızlandırmayı açıp yeniden dene.')
@@ -30,37 +30,65 @@ function renderer(canvas,world){
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
  const filter=anis?Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
  const bones=loc('bones[0]')
- for(const [i,[file,sampler,pixel,slot=i<3?i+1:i+4]] of fabrics.entries()){
+ const armMaps=[[],[]]
+ let selectedArms=options.combatGloves?1:0
+ function fabric(i,[file,sampler,pixel,slot=i<3?i+1:i+4],deferred=false){
   const tex=gl.createTexture(),unit=gl.TEXTURE0+slot
   gl.uniform1i(loc(sampler),slot)
   gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,tex)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([...pixel,255]))
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
-  if(typeof Image!=='undefined'){
+  function load(encoded){
+   if(typeof Image==='undefined')return
    const source=new Image()
    source.onload=()=>{
     gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,tex)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
     gl.generateMipmap(gl.TEXTURE_2D)
-    if(anis&&[7,8,11,14,15].includes(slot))gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,filter)
+    if(anis&&([6,7,8,9,11,14,15].includes(slot)||(i<3&&encoded)))gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,filter)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    // A slower image from a previous selection must not replace the current skin.
+    if(i<3&&armMaps[selectedArms][i])gl.bindTexture(gl.TEXTURE_2D,armMaps[selectedArms][i])
     gl.activeTexture(gl.TEXTURE0)
    }
    source.onerror=()=>console.warn('Viewmodel texture unavailable',file)
-   source.src=slot>=14?file:i<3?gloveSources[file]:'data:image/jpeg;base64,'+(armory[file]||loadout[file]).image
+   source.src=slot>=14?file:i<3?encoded:'data:image/jpeg;base64,'+(encoded||(armory[file]||loadout[file]).image)
   }
+  if(i<3)armMaps[selectedArms][i]=tex
+  if(deferred)return load
+  load()
  }
+ // Each viewmodel uses the same three units, with independent cached maps.
+ function bindArms(){
+  const maps=armMaps[selectedArms]
+  for(let i=0;i<3;i++){
+   if(!maps[i])fabric(i,fabrics[i],true)((selectedArms?combatData:tacticalData).maps[i])
+   else{
+    gl.activeTexture(gl.TEXTURE0+1+i)
+    gl.bindTexture(gl.TEXTURE_2D,maps[i])
+   }
+  }
+  gl.activeTexture(gl.TEXTURE0)
+ }
+ bindArms()
+ for(let i=3;i<fabrics.length;i++)fabric(i,fabrics[i])
+ fabric(10,['x4','x4Detail',[128,128,160],6],true)(loadout.x4.detail)
+ // Every active sampler needs a compatible unit before the shadow pass,
+ // even when the optional material is never drawn. Unit 0 is depth-only.
+ gl.uniform1i(loc('depthMap'),0)
+ const loadKarColor=fabric(8,['kar','karTex',[47,54,61],4],true)
+ const loadKarDetail=fabric(9,['karDetail','karDetail',[128,128,128],5],true)
  gl.activeTexture(gl.TEXTURE0)
 
  const bend=loc('bend')
- let sharedVbo,sharedWeights
+
  function batch(data,instanced=false){
-  const vao=gl.createVertexArray(),vbo=data===sharedArms?sharedVbo:gl.createBuffer()
-  if(data===uzoMesh)sharedVbo=vbo
+  const vao=gl.createVertexArray(),vbo=gl.createBuffer()
+
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
-  if(data&&data!==sharedArms)gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+  if(data)gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
   for(let i=0;i<3;i++){
    gl.enableVertexAttribArray(i)
    gl.vertexAttribPointer(i,i===2?4:3,gl.FLOAT,false,40,i*12)
@@ -71,10 +99,10 @@ function renderer(canvas,world){
    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.indices,gl.STATIC_DRAW)
   }
   if(data?.skin){
-   const weights=data===sharedArms?sharedWeights:gl.createBuffer()
-   if(data===uzoMesh)sharedWeights=weights
+   const weights=gl.createBuffer()
+
    gl.bindBuffer(gl.ARRAY_BUFFER,weights)
-   if(data!==sharedArms)gl.bufferData(gl.ARRAY_BUFFER,data.skin,gl.STATIC_DRAW)
+   gl.bufferData(gl.ARRAY_BUFFER,data.skin,gl.STATIC_DRAW)
    for(let i=0;i<2;i++){
     gl.enableVertexAttribArray(9+i)
     gl.vertexAttribPointer(9+i,4,gl.FLOAT,false,32,i*16)
@@ -92,7 +120,7 @@ function renderer(canvas,world){
    // Only bot batches need a previous pose. A visibility change must not
    // pair one bot's old limbs with another bot's current transforms.
    let history,previousPoses
-   return ({frames,count,indexCount},motion,track=false)=>{
+   return ({frames,count,indexCount,indexOffset=0},motion,track=false)=>{
     if(track){
      if(!history)history=new Float32Array(frames.length)
      if(motion){
@@ -114,7 +142,7 @@ function renderer(canvas,world){
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER,transforms)
     gl.bufferSubData(gl.ARRAY_BUFFER,0,frames,0,count*12)
-    if(data.indices)gl.drawElementsInstanced(gl.TRIANGLES,indexCount??data.indices.length,gl.UNSIGNED_SHORT,0,count)
+    if(data.indices)gl.drawElementsInstanced(gl.TRIANGLES,indexCount??data.indices.length,gl.UNSIGNED_SHORT,indexOffset*2,count)
     else gl.drawArraysInstanced(gl.TRIANGLES,0,data.length/10,count)
    }
   }
@@ -167,15 +195,36 @@ function renderer(canvas,world){
  gl.bindTexture(gl.TEXTURE_2D,depth)
  }
  bake()
+ const basis=new Float32Array(9)
  function camera(f,fov){
-  gl.uniformMatrix3fv(axes,false,f.slice(0,3).flat())
+  basis.set(f[0]);basis.set(f[1],3);basis.set(f[2],6)
+  gl.uniformMatrix3fv(axes,false,basis)
   gl.uniform3fv(eye,f[3])
-  gl.uniform2f(lens,canvas.height/canvas.width/tan(fov/2),1/tan(fov/2))
+  const focal=1/tan(fov/2)
+  gl.uniform2f(lens,canvas.height/canvas.width*focal,focal)
  }
- const sandGlove=loc('sandGlove'),palm=loc('palm'),pressure=loc('pressure')
+ const combatAccent=loc('combatAccent'),palm=loc('palm'),pressure=loc('pressure')
  const rigs=new Map()
  // Upload both poses before the first switch, then stream only transforms.
- for(const mesh of [uzoMesh,sharedArms,...rigs125.filter(d=>d?.mesh).map(d=>d.mesh)])rigs.set(mesh,batch(mesh,true))
+ for(const mesh of [uzoMesh,...rigs125.filter(d=>d?.mesh).map(d=>d.mesh)])rigs.set(mesh,batch(mesh,true))
+ rigs.set(activeHands(),batch(activeHands(),true))
+ render.selectArms=enabled=>{
+  if(selectedArms===Number(enabled))return
+  selectedArms=enabled?1:0
+  gl.useProgram(program)
+  bindArms()
+  if(!rigs.has(activeHands()))rigs.set(activeHands(),batch(activeHands(),true))
+ }
+ // Decode the optional mesh and full textures only on first selection.
+ function prepareKarambit(){
+  const d=karambitRig()
+  if(rigs.has(d.mesh))return
+  loadKarColor(d.image)
+  loadKarDetail(d.detail)
+  rigs.set(d.mesh,batch(d.mesh,true))
+ }
+ if(options.karambit)prepareKarambit()
+ render.prepareKarambit=prepareKarambit
  function render({cam,fov,actors,view,shadows,time,flash,robots,moving,hands,contact,viewFov,viewCam},dt){
   if(loaded!==arenaId){
    blur.reset();loaded=arenaId;environment.replace(currentArenaMesh());bake()
@@ -203,7 +252,8 @@ function renderer(canvas,world){
    gl.clear(gl.DEPTH_BUFFER_BIT)
    camera(viewCam,viewFov)
    if(view.length)item(2,view)
-   gl.uniform1i(sandGlove,options.sandGlove?1:0)
+
+   gl.uniform1i(combatAccent,options.combatAccent)
    gl.uniform1i(layer,4)
    for(const [mesh,group] of hands.parts){
     if(!group.count)continue
@@ -216,5 +266,6 @@ function renderer(canvas,world){
   }
  }
  render.resetMotion=blur.reset
+ render.prepareMotion=blur.prepare
  return render
 }

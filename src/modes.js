@@ -13,7 +13,11 @@ function startRules(m){
  m.runStart=null;m.elapsed=0;m.prevTarget=null;m.gateFlash=0
  m.launched=m.flowUntil=m.flow=m.bestFlow=m.recalls=0
  m.route=courseFor(arenas[m.map])
- if(m.race){p.slot=2;p.ammo=0;p.equip=drawTime(2,m.options)}
+ if(m.race){
+  p.slot=2;p.ammo=0;p.equip=drawTime(2,m.options)
+  if(p.karambit)p.kDraw=1
+  else p.bfIntro=butterflyIntro
+ }
  if(!m.countdown)activateRound(m)
 }
 // Called once at the countdown boundary, after the last free movement step.
@@ -138,7 +142,7 @@ function returnToGate(m){
  if(!m.race||m.finished||!m.splits.length)return
  const p=m.p,i=m.splits.length,a=m.route[i-1],b=m.route[i]
  // The clock keeps running. Restoring a checkpoint cannot improve a split.
- Object.assign(p,player(),{slot:2,ammo:0,x:a.x,y:a.y,z:a.z,yaw:atan2(a.x-b.x,a.z-b.z)})
+ Object.assign(p,player(),{slot:2,karambit:!!m.options.karambit,ammo:0,x:a.x,y:a.y,z:a.z,yaw:atan2(a.x-b.x,a.z-b.z)})
  m.fire=m.tap=m.aim=false;m.launched=0
  m.gateFlash=0;m.flowUntil=0;m.flow=0;m.recalls++
  m.notice='HALKAYA DÖNDÜN';m.kill=.55
@@ -244,13 +248,14 @@ function closeTrial(m,ratio){
  }
  if(m.trials===m.rounds)finish(m,true)
 }
-function targetShot(m,o,d,wall){
+function targetShot(m,o,d,wall,flag=false){
  const a=m.target
  if(!a)return
  const delta=sub(a.at,o),dist=hypot(...delta),cosine=dot(delta,d)/dist
  const depth=dist/cosine
  const ratio=cosine>0&&depth<wall?hypot(...sub(mul(d,depth),delta))/a.r:-1
  const hit=ratio>=0&&ratio<=1
+ if(!hit&&flag)return false
  if(hit)m.fx[m.fx.length-1].end=add(o,mul(d,depth))
  if(hit||stageOf(m)===2)closeTrial(m,ratio)
  else{a.misses++;m.stats.chain=0;m.emit('miss')}

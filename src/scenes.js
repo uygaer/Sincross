@@ -16,8 +16,11 @@ class SceneAudio{
   this.ambient=ambient
   this.rooms=new Map()
   this.cues={}
-  for(const [name,data] of Object.entries(weaponPCM))this.cues[name]=decodePCM(ac,data)
-  for(const [name,data] of Object.entries(cuePCM))this.cues[name]=decodePCM(ac,data)
+  // An early Play click need not decode every weapon and UI clip.
+  for(const [name,data] of Object.entries({...weaponPCM,...cuePCM})){
+   let buffer
+   Object.defineProperty(this.cues,name,{enumerable:true,get:()=>buffer??=decodePCM(ac,data)})
+  }
  }
  voice(buffer,dest,level,loop=false){
   const src=this.ac.createBufferSource(),amp=this.ac.createGain()
@@ -119,6 +122,13 @@ class SceneAudio{
    return true
   }
   if(event==='switch'||event==='drawKnife'||event==='mpLift'||event==='gxLift')this.stopAim()
+  if(slot===2&&event==='karTurn'){
+   this.stopMechanical()
+   const v=this.mech=this.voice(this.cues.Knife_Swing,this.effects,.46)
+   v.end=this.ac.currentTime+v.src.buffer.duration
+   v.src.start()
+   return true
+  }
   if(slot===2&&event==='swipe'){
    this.stopMechanical()
    const swing=this.voice(this.cues.Knife_Swing,this.effects,1)
@@ -144,7 +154,7 @@ class SceneAudio{
   if(!clip)return true
   this.stopMechanical(flip?.06:.012)
   const v=this.mech=this.voice(this.cues[clip],this.effects,.92)
-  const rate=flip||clip==='pumpCycle'||clip==='uzoRack'||clip.endsWith('Lift')?1:.99+Math.random()*.02
+  const rate=flip?butterflySpeed:clip==='pumpCycle'||clip==='uzoRack'||clip.endsWith('Lift')?1:.99+Math.random()*.02
   v.src.playbackRate.value=rate
   v.end=this.ac.currentTime+v.src.buffer.duration/rate
   v.src.start()
@@ -163,7 +173,7 @@ class SceneAudio{
   // Align the dominant scrape, 154 ms into the trimmed take, with the
   // butterfly hinge reversal.
   const length=drawTime(2),rate=.92
-  const start=length*.59-.154/rate
+  const start=(p.karambit?.345:length*butterflyStop/butterflySpeed)-.154/rate
   const delta=start-(length-p.equip)
   const v=this.blade=this.voice(this.cues.knife,this.effects,1)
   v.owner=p;v.remaining=p.equip
