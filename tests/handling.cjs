@@ -1,8 +1,8 @@
 // Seeded in-game accuracy checks. Run with node tests/handling.cjs.
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
-const scripts=['geometry','arena','landscape','aretias','dock','boztepe','models','modes','tactics','simulation','death','controls']
-const app=scripts.map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n')
+const scripts=['geometry','arena','landscape','aretias','dock','boztepe','models','armory-data','armory','loadout-data','karambit-data','loadout','modes','tactics','simulation','death','controls']
+const app=scripts.map(f=>require('./source.cjs').read('src/'+f+'.js')).join('\n')
 const {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,butterflyDisplay}=new Function(app+
  '\nreturn {Match,player,bot,gear,defaults,rng,spreadRadius,updateAccuracy,movement,inside,cover,limits,grid,actionFor,factoryKeys,maxMomentum,butterflyDisplay}')()
 const make=()=>new Match({...defaults,unlimited:true},()=>{},rng(693))
@@ -61,7 +61,7 @@ const m=make();m.reset('warmup')
 assert.equal(actionFor(factoryKeys,'KeyF'),'KeyF')
 m.select(2);for(let i=0;i<6;i++)m.advance(.12)
 m.input('KeyF',true)
-assert(m.p.spin===butterflyDisplay&&butterflyDisplay===7.79&&m.options.fps)
+assert(m.p.spin===butterflyDisplay&&butterflyDisplay===7.79/1.05&&m.options.fps)
 m.input('KeyV',true);assert(!m.options.fps)
 assert.equal(spreadRadius(m.p),0)
 assert(grid.length===4*limits[0]*limits[1])

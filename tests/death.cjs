@@ -95,3 +95,17 @@ require('./core.cjs')(()=>{
  }
  console.log('PASS Assault at 30/60/144/280 Hz, automatic respawn and final-second timeout')
 })
+
+// Match results stay immutable while background motion continues.
+require('./core.cjs')(()=>{
+ const options={...defaults}
+ for(const mode of ['blitz','reflex','parkour','survival']){
+ const m=new Match({...options,bots:4},()=>{},rng(67));m.reset(mode)
+ m.finished=true;m.release()
+ const frozen=JSON.stringify([m.time,m.stats,m.splits,m.results,m.wave])
+ for(let i=0;i<120;i++)m.advanceOutro(1/30)
+ assert.equal(frozen,JSON.stringify([m.time,m.stats,m.splits,m.results,m.wave]))
+ assert(m.outro.clock>1&&m.outro.age>3.9)
+ console.log(mode,'scores frozen, scene moving')
+ }
+})
